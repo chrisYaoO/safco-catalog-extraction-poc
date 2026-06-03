@@ -11,20 +11,20 @@ Target categories:
 
 The prototype uses configurable scrape limits so development and sample runs stay polite and repeatable.
 
-## Architecture Overview
+## Architecture
 
-The current strategy is to use `requests + BeautifulSoup` first. Phase 2 site exploration found that the required category and product pages return large static HTML responses with embedded JSON-LD product records, so browser automation is not the default path. A narrow browser-rendered fallback can be added later only if static extraction cannot recover specific fields.
+The prototype is implemented as a small agentic workflow with explicit responsibilities rather than one monolithic scraping script. It uses `requests + BeautifulSoup` for product detail extraction because the required product pages expose public JSON-LD and static description content. Category listing discovery uses Safco's public Algolia product index first because it matches the rendered category family-card order and count; static HTML JSON-LD and anchors remain as a fallback.
 
-Planned responsibilities:
+Agent responsibilities:
 
-- `NavigatorAgent`: discovers category, listing, pagination, and product URLs.
-- `PageClassifierAgent`: classifies category, listing, product, detail, and unknown pages.
-- `ExtractorAgent`: extracts product fields.
+- `NavigatorAgent`: discovers ordered category product URLs, including Algolia pagination.
+- `PageClassifierAgent`: classifies category, product, and unknown pages.
+- `ExtractorAgent`: extracts normalized product fields from product detail pages.
 - `ValidatorDeduplicatorAgent`: validates records and removes duplicates.
-- `StorageAgent`: writes normalized output.
+- `StorageAgent`: writes JSON, CSV, and checkpoint files.
 - `ScrapeRunner`: coordinates retries, checkpointing, logging, and orchestration.
 
-Phase 3 implements these boundaries with a minimal static HTML and JSON-LD path. Full product field extraction and richer output schema are completed in later phases.
+Supporting notes are in `docs/site-exploration.md`, and the phase-by-phase implementation checklist is in `docs/implementation-checklist.md`.
 
 ## Setup
 
@@ -46,6 +46,27 @@ The default command performs a no-network dry-run architecture check. To fetch p
 ```powershell
 .\.venv\Scripts\python.exe -m src.main --live
 ```
+
+For a small repeatable sample run:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.main --live --limit 3 --request-delay 0.2
+```
+
+Runtime options:
+
+- `--live`: fetch category and product pages; without this flag the command is a no-network dry run.
+- `--limit`: maximum product detail pages to fetch per target category.
+- `--request-delay`: delay in seconds between successful HTTP requests.
+
+## Sample Output
+
+The committed sample output is under `data/output/`:
+
+- `products.json`: structured JSON sample.
+- `products.csv`: spreadsheet-friendly CSV sample.
+
+The included sample was generated with two required target categories and a small scrape limit. It contains products from both Sutures & surgical products and Dental Exam Gloves.
 
 ## Output Schema
 
@@ -113,4 +134,4 @@ Each run prints valid and duplicate counts. The validator tracks missing require
 
 ## Ethical Scraping
 
-The prototype should use conservative scrape limits, rate limiting, retries with backoff, and clear logging of failures or skipped pages.
+The prototype defaults to capped sample runs and configurable request delays. It avoids browser automation unless a field cannot be recovered from public static/API responses. A production rollout should review Safco's current robots and terms, enforce per-domain request budgets, and coordinate larger crawls through scheduled jobs rather than ad hoc unrestricted runs.

@@ -164,21 +164,21 @@ Expected output:
 
 ## Phase 7: README and Documentation
 
-Status: Not started
+Status: Completed
 
-Phase checklist to write before coding:
+Phase checklist:
 
-- Write architecture overview.
-- Explain why the approach was chosen.
-- Document agent responsibilities.
-- Add setup instructions.
-- Add execution instructions and example commands.
-- Document output schema.
-- Document limitations.
-- Document failure handling.
-- Document scaling to full-site crawling.
-- Document data quality monitoring.
-- Document ethical and polite scraping notes.
+- [x] Write architecture overview.
+- [x] Explain why the approach was chosen.
+- [x] Document agent responsibilities.
+- [x] Add setup instructions.
+- [x] Add execution instructions and example commands.
+- [x] Document output schema.
+- [x] Document limitations.
+- [x] Document failure handling.
+- [x] Document scaling to full-site crawling.
+- [x] Document data quality monitoring.
+- [x] Document ethical and polite scraping notes.
 
 Expected output:
 
