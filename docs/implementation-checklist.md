@@ -44,15 +44,18 @@ Expected output:
 
 ## Phase 2: Site Exploration and Scraping Strategy
 
-Status: Not started
+Status: Complete
 
-Phase checklist to write before coding:
+Phase checklist:
 
-- Inspect both Safco target category pages.
-- Determine whether listing/product data is static, JavaScript-rendered, paginated, or loaded through network APIs.
-- Decide whether to use `requests + BeautifulSoup`, Playwright, or a hybrid approach.
-- Identify category/listing/product/detail page markers.
-- Document assumptions, limitations, and polite scraping constraints.
+- [x] Make one polite static HTML request for each target category.
+- [x] Record status code, final URL, response size, title, and obvious page markers.
+- [x] Check whether product names, product links, prices, pagination, or JavaScript app markers appear in static HTML.
+- [x] Look for embedded JSON, API endpoints, or scripts that may load product data.
+- [x] Decide whether Phase 3 should use `requests + BeautifulSoup`, Playwright, or a hybrid approach.
+- [x] Document category/listing/product/detail page classification markers.
+- [x] Document assumptions, limitations, and polite scraping constraints in `docs/site-exploration.md`.
+- [x] Update README limitations/approach summary with the Phase 2 decision.
 
 Expected output:
 
@@ -67,6 +70,7 @@ Status: Not started
 Phase checklist to write before coding:
 
 - Define agent interfaces and data flow.
+- Ensure navigation preserves category/list display order and does not assume JSON-LD product traversal order is the current first-product order.
 - Implement `NavigatorAgent`.
 - Implement `PageClassifierAgent`.
 - Implement `ExtractorAgent`.
@@ -88,6 +92,7 @@ Status: Not started
 Phase checklist to write before coding:
 
 - Define extraction fields and nullable behavior.
+- Verify extracted product order against the category listing source or rendered page.
 - Extract product name.
 - Extract brand or manufacturer.
 - Extract SKU, item number, or product code.

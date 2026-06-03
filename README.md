@@ -13,7 +13,7 @@ The prototype uses configurable scrape limits so development and sample runs sta
 
 ## Architecture Overview
 
-To be completed as the implementation phases land.
+The current strategy is to use `requests + BeautifulSoup` first. Phase 2 site exploration found that the required category and product pages return large static HTML responses with embedded JSON-LD product records, so browser automation is not the default path. A narrow browser-rendered fallback can be added later only if static extraction cannot recover specific fields.
 
 Planned responsibilities:
 
@@ -45,7 +45,9 @@ To be documented when product extraction is implemented.
 
 ## Limitations
 
-To be documented during site exploration and extraction implementation.
+- Default runs are intentionally capped per category.
+- Prices, availability, and product attributes are extracted only when publicly visible in unauthenticated HTML.
+- Product variations may need extra parsing or a browser/API fallback after the static extractor is implemented.
 
 ## Failure Handling
 
