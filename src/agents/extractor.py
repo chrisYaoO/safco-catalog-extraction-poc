@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import html
 import re
 
@@ -40,6 +41,7 @@ class ExtractorAgent:
         return ProductRecord(
             name=str(product.get("name") or ""),
             product_url=product_url,
+            product_id=self._stable_product_id(product_url),
             sku=product.get("sku"),
             brand=brand.get("name"),
             category_hierarchy=self._extract_category_hierarchy(page.html),
@@ -136,3 +138,7 @@ class ExtractorAgent:
 
     def _normalize_text(self, value: str) -> str:
         return " ".join(html.unescape(value).split())
+
+    def _stable_product_id(self, product_url: str) -> str:
+        normalized_url = product_url.strip().lower().rstrip("/")
+        return f"safco_{hashlib.sha256(normalized_url.encode('utf-8')).hexdigest()[:16]}"

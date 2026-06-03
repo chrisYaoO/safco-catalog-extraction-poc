@@ -1,0 +1,190 @@
+[
+  {
+    "name": "Surgifoam",
+    "product_url": "https://www.safcodental.com/product/surgifoam-reg",
+    "product_id": "safco_d8a3e5ff124a2fb0",
+    "sku": "PFPJK",
+    "brand": "Safco Dental",
+    "category_hierarchy": [
+      "Dental Supplies",
+      "Sutures & surgical products",
+      "Surgical medicaments and packing"
+    ],
+    "price": "214.49",
+    "currency": "USD",
+    "unit_or_pack_size": null,
+    "availability": "https://schema.org/InStock",
+    "description": "Sterile, water insoluble, malleable porcine gelatin absorbable sponge, intended for hemostatic use by applying to a bleeding surface.",
+    "specifications": [
+      "Use in oral surgery for the obliteration of dead space created by simple extraction, root amputation and removal of cysts, tumors and impacted teeth.",
+      "Rapid hemostasis.",
+      "Easy to handle: compressible, does not require any cutting.",
+      "Absorbs up to 40 times its own weight.",
+      "Bioresorbable."
+    ],
+    "image_urls": [
+      "https://www.safcodental.com/media/catalog/product/p/f/pfpjk.jpg?width=265&height=265&canvas=265,265&optimize=medium&fit=bounds"
+    ],
+    "alternative_products": [],
+    "source_category": "Sutures & surgical products",
+    "source_position": 1
+  },
+  {
+    "name": "Regenafill Bone Graft Plug",
+    "product_url": "https://www.safcodental.com/product/regenafill-sup-trade-sup-bone-graft-plug",
+    "product_id": "safco_3a0f6dcec259d15f",
+    "sku": "PFWRL",
+    "brand": "Safco Dental",
+    "category_hierarchy": [
+      "Dental Supplies",
+      "Sutures & surgical products",
+      "Bone grafting tissue augmentation"
+    ],
+    "price": "259.99",
+    "currency": "USD",
+    "unit_or_pack_size": null,
+    "availability": "https://schema.org/InStock",
+    "description": "Composed of 80% carbonate phosphate based mineral with a carbonate apatite structure combined with 20% Type I Achilles bovine tendon collagen. This mineral is physically and chemically comparable to the mineralized matrix of human bone, which makes it an excellent choice for socket preservation. No membrane needed in most cases. Intended for use in dental surgery including: \u2022 Augmentation or reconstructive treatment of the alveolar ridge.\u2022 Filling of infrabony periodontal defects.\u2022 Filling of defects after root resection, apicoectomy, and cystectomy.\u2022 Filling of extraction sockets to enhance preservation of alveolar ridge.\u2022 Elevation of the maxillary sinus floor.\u2022 Filling of periodontal defects in conjunction with GTR. \u2022 Filling of peri-implant defects in conjunction with GBR.",
+    "specifications": [
+      "Composed of 80% carbonate phosphate based mineral with a carbonate apatite structure combined with 20% Type I Achilles bovine tendon collagen. This mineral is physically and chemically comparable to the mineralized matrix of human bone, which makes it an excellent choice for socket preservation. No membrane needed in most cases. Intended for use in dental surgery including:",
+      "Augmentation or reconstructive treatment of the alveolar ridge.",
+      "Filling of infrabony periodontal defects.",
+      "Filling of defects after root resection, apicoectomy, and cystectomy.",
+      "Filling of extraction sockets to enhance preservation of alveolar ridge.",
+      "Elevation of the maxillary sinus floor.",
+      "Filling of periodontal defects in conjunction with GTR.",
+      "Filling of peri-implant defects in conjunction with GBR."
+    ],
+    "image_urls": [
+      "https://www.safcodental.com/media/catalog/product/p/f/pfwrl.jpg?width=265&height=265&canvas=265,265&optimize=medium&fit=bounds"
+    ],
+    "alternative_products": [],
+    "source_category": "Sutures & surgical products",
+    "source_position": 2
+  },
+  {
+    "name": "Ossify Cortical Bone Sheet",
+    "product_url": "https://www.safcodental.com/product/ossify-sup-reg-sup-cortical-bone-sheet",
+    "product_id": "safco_f32deab67c603f6a",
+    "sku": "PFWRG",
+    "brand": "Safco Dental",
+    "category_hierarchy": [
+      "Dental Supplies",
+      "Sutures & surgical products",
+      "Bone grafting tissue augmentation"
+    ],
+    "price": "149.49",
+    "currency": "USD",
+    "unit_or_pack_size": null,
+    "availability": "https://schema.org/InStock",
+    "description": "Ossify Bone Sheet is 100% laminar cortical bone that has been demineralized, which makes it flexible allowing it to be contoured, molded and trimmed. This enables it to be used as a membrane and can be screwed, tacked or sutured into place. It can be placed alone or in combination with particulate allograft to regenerate larger defects. It comes pre-hydrated and ready to use.",
+    "specifications": [
+      "Ossify Bone Sheet is 100% laminar cortical bone that has been demineralized, which makes it flexible allowing it to be contoured, molded and trimmed. This enables it to be used as a membrane and can be screwed, tacked or sutured into place. It can be placed alone or in combination with particulate allograft to regenerate larger defects. It comes pre-hydrated and ready to use."
+    ],
+    "image_urls": [
+      "https://www.safcodental.com/media/catalog/product/p/f/pfwrg.jpg?width=265&height=265&canvas=265,265&optimize=medium&fit=bounds"
+    ],
+    "alternative_products": [],
+    "source_category": "Sutures & surgical products",
+    "source_position": 3
+  },
+  {
+    "name": "Aquasoft",
+    "product_url": "https://www.safcodental.com/product/aquasoft",
+    "product_id": "safco_1a9fa7e849916a46",
+    "sku": "DRCBT",
+    "brand": "Safco Dental",
+    "category_hierarchy": [
+      "Dental Supplies",
+      "Dental Exam Gloves",
+      "Nitrile gloves"
+    ],
+    "price": "31.49",
+    "currency": "USD",
+    "unit_or_pack_size": "300 gloves per box",
+    "availability": "https://schema.org/InStock",
+    "description": "Powder-free nitrile exam gloves. Ultra-thin with a silky, snug fit. Easy to don. Textured fingertip finish Beaded cuff Chlorinated Ambidextrous Blue Thickness: at palm 2.8mils; at fingertips 3.1 mils 300 gloves per box Order 10 boxes to purchase a case",
+    "specifications": [
+      "Textured fingertip finish",
+      "Beaded cuff",
+      "Chlorinated",
+      "Ambidextrous",
+      "Blue",
+      "Thickness: at palm 2.8mils; at fingertips 3.1 mils",
+      "300 gloves per box",
+      "Order 10 boxes to purchase a case"
+    ],
+    "image_urls": [
+      "https://www.safcodental.com/media/catalog/product/d/r/drcbt.jpg?width=265&height=265&canvas=265,265&optimize=medium&fit=bounds"
+    ],
+    "alternative_products": [],
+    "source_category": "Dental Exam Gloves",
+    "source_position": 1
+  },
+  {
+    "name": "BeeSure SuperSlim Nitrile",
+    "product_url": "https://www.safcodental.com/product/beesure-reg-superslim-trade-nitrile",
+    "product_id": "safco_96d0185a65d2bdc8",
+    "sku": "DRCBO",
+    "brand": "Safco Dental",
+    "category_hierarchy": [
+      "Dental Supplies",
+      "Dental Exam Gloves",
+      "Nitrile gloves"
+    ],
+    "price": "24.99",
+    "currency": "USD",
+    "unit_or_pack_size": "300 gloves per box",
+    "availability": "https://schema.org/InStock",
+    "description": "Powder-free nitrile exam gloves. Super soft and stretchy for comfortable extended wear. Textured fingertip finish Beaded cuff Non-chlorinated Ambidextrous Cobalt blue color Thickness: at palm 2.0 mils; at fingertips 2.0 mils 300 gloves per box Order 10 boxes to purchase a case",
+    "specifications": [
+      "Textured fingertip finish",
+      "Beaded cuff",
+      "Non-chlorinated",
+      "Ambidextrous",
+      "Cobalt blue color",
+      "Thickness: at palm 2.0 mils; at fingertips 2.0 mils",
+      "300 gloves per box",
+      "Order 10 boxes to purchase a case"
+    ],
+    "image_urls": [
+      "https://www.safcodental.com/media/catalog/product/d/r/drcbo.jpg?width=265&height=265&canvas=265,265&optimize=medium&fit=bounds"
+    ],
+    "alternative_products": [],
+    "source_category": "Dental Exam Gloves",
+    "source_position": 2
+  },
+  {
+    "name": "Microflex Ultraform",
+    "product_url": "https://www.safcodental.com/product/microflex-sup-reg-sup-ultraform-sup-trade-sup",
+    "product_id": "safco_0bca86add145cd0c",
+    "sku": "DRCBJ",
+    "brand": "Safco Dental",
+    "category_hierarchy": [
+      "Dental Supplies",
+      "Dental Exam Gloves",
+      "Nitrile gloves"
+    ],
+    "price": "33.49",
+    "currency": "USD",
+    "unit_or_pack_size": "300 gloves per box",
+    "availability": "https://schema.org/InStock",
+    "description": "Powder-free nitrile exam gloves. Ultra-soft and form fitting. Textured fingertip finish Beaded cuff Chlorinated Ambidextrous Cobalt blue color Thickness: at palm 2.0 mils; at fingertip 3.1 mils 300 gloves per box (250 for x-large) Order 10 boxes to purchase a case",
+    "specifications": [
+      "Textured fingertip finish",
+      "Beaded cuff",
+      "Chlorinated",
+      "Ambidextrous",
+      "Cobalt blue color",
+      "Thickness: at palm 2.0 mils; at fingertip 3.1 mils",
+      "300 gloves per box (250 for x-large)",
+      "Order 10 boxes to purchase a case"
+    ],
+    "image_urls": [
+      "https://www.safcodental.com/media/catalog/product/d/r/drcbj.jpg?width=265&height=265&canvas=265,265&optimize=medium&fit=bounds"
+    ],
+    "alternative_products": [],
+    "source_category": "Dental Exam Gloves",
+    "source_position": 3
+  }
+]

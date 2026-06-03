@@ -53,6 +53,7 @@ The default command performs a no-network dry-run architecture check. To fetch p
 
 - `name`: required product display name.
 - `product_url`: required Safco product detail URL.
+- `product_id`: stable generated identifier derived from the normalized product URL.
 - `sku`: product family SKU or item number when publicly visible.
 - `brand`: brand or manufacturer when publicly visible.
 - `category_hierarchy`: ordered category path from product breadcrumbs, excluding the product name.
@@ -67,7 +68,7 @@ The default command performs a no-network dry-run architecture check. To fetch p
 - `source_category`: target category used for discovery.
 - `source_position`: product position in the target category's discovered listing order.
 
-Nullable scalar fields are written as `null` when unavailable. Repeated fields are written as arrays and may be empty.
+Nullable scalar fields are written as `null` when unavailable. Repeated fields are written as arrays and may be empty. CSV output is also written to `data/output/products.csv`; repeated fields are flattened with ` | ` and the file is encoded as UTF-8 with BOM for spreadsheet compatibility.
 
 ## Limitations
 

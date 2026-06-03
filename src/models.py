@@ -38,6 +38,7 @@ class CategoryNavigationResult:
 class ProductRecord:
     name: str
     product_url: str
+    product_id: str | None = None
     sku: str | None = None
     brand: str | None = None
     category_hierarchy: tuple[str, ...] = field(default_factory=tuple)
@@ -67,6 +68,7 @@ class ScrapeResult:
     products: tuple[ProductRecord, ...]
     validation: ValidationSummary
     output_path: Path | None
+    csv_output_path: Path | None = None
 
 
 JsonObject = dict[str, Any]

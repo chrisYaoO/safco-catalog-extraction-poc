@@ -29,7 +29,9 @@ def main() -> None:
     print(f"Valid products: {result.validation.valid_count}")
     print(f"Duplicates skipped: {result.validation.duplicate_count}")
     if result.output_path:
-        print(f"Output written: {result.output_path}")
+        print(f"JSON output written: {result.output_path}")
+    if result.csv_output_path:
+        print(f"CSV output written: {result.csv_output_path}")
 
 
 if __name__ == "__main__":

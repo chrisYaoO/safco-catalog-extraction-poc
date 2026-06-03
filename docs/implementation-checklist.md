@@ -121,17 +121,17 @@ Expected output:
 
 ## Phase 5: Structured Output and Schema
 
-Status: Not started
+Status: Completed
 
-Phase checklist to write before coding:
+Phase checklist:
 
-- Define normalized product schema.
-- Generate stable product identifiers.
-- Save JSON output.
-- Save CSV output.
-- Deduplicate by product URL and/or SKU.
-- Include sample output under `data/output/`.
-- Document schema in README.
+- [x] Define normalized product schema.
+- [x] Generate stable product identifiers.
+- [x] Save JSON output.
+- [x] Save CSV output.
+- [x] Deduplicate by product URL and/or SKU.
+- [x] Include sample output under `data/output/`.
+- [x] Document schema in README.
 
 Expected output:
 

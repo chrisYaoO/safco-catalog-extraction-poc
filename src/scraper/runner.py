@@ -38,6 +38,7 @@ class ScrapeRunner:
                 products=tuple(valid_products),
                 validation=validation,
                 output_path=None,
+                csv_output_path=None,
             )
 
         for category in self._config.target_categories:
@@ -65,8 +66,10 @@ class ScrapeRunner:
 
         valid_products, validation = self._validator.validate_and_deduplicate(products)
         output_path = self._storage.write_json(valid_products, self._config.output_dir)
+        csv_output_path = self._storage.write_csv(valid_products, self._config.output_dir)
         return ScrapeResult(
             products=tuple(valid_products),
             validation=validation,
             output_path=output_path,
+            csv_output_path=csv_output_path,
         )
