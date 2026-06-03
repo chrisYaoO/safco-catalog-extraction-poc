@@ -79,15 +79,37 @@ Nullable scalar fields are written as `null` when unavailable. Repeated fields a
 
 ## Failure Handling
 
-To be documented when reliability controls are implemented.
+HTTP requests retry up to `max_retries` with exponential backoff based on `request_delay_seconds`. Failed category pages are skipped with a warning event. Failed product pages are skipped and the run continues so one bad page does not invalidate the sample export.
+
+Runs write structured JSONL events to `logs/scrape-events.jsonl`, including category start, product URL discovery, fetch failures, checkpoint reuse, extraction success, and output completion.
+
+Checkpoint data is written to `data/checkpoints/products-checkpoint.json` after each successful product extraction. A later run reuses checkpointed product records for matching discovered product URLs, while still respecting the current category list and scrape limit.
+
+## Idempotency
+
+Products are deduplicated by SKU when available, otherwise by product URL. Stable `product_id` values are derived from normalized product URLs, so rerunning the same category produces stable identifiers. Checkpoint reuse avoids refetching completed product details without changing the final validation and deduplication step.
+
+## Configuration and Secrets
+
+Prototype execution is controlled by `src/config.py` and CLI overrides such as `--limit` and `--request-delay`. The current public-data workflow does not require secrets. If authenticated sources or paid APIs are added later, secrets should live in environment variables or a managed secret store, never in committed config or output files.
 
 ## Scaling to Production
 
-To be documented as the prototype architecture is implemented.
+To scale beyond the prototype:
+
+- Remove or raise `default_scrape_limit_per_category` only after validating rate limits and operational monitoring.
+- Persist checkpoints and outputs in durable object storage or a database instead of local files.
+- Move Algolia/category discovery and product detail extraction into scheduled jobs with queue-based retry.
+- Add per-domain request budgets, robots-policy review, alerting on failure rates, and schema drift checks.
+- Keep browser automation as a targeted fallback for fields that are unavailable in static HTML/API responses.
+
+## Deployment Path
+
+For production, package the scraper as a scheduled worker or containerized batch job. Mount durable storage for logs, checkpoints, and outputs; pass category targets and scrape limits through environment-specific configuration; and publish output artifacts to a downstream catalog store or review bucket after validation succeeds.
 
 ## Data Quality Monitoring
 
-To be documented with the validation command and output summary.
+Each run prints valid and duplicate counts. The validator tracks missing required fields (`name`, `product_url`) and duplicate removals by SKU or product URL. Production monitoring should track these counts over time by target category and alert on sudden changes in product count, missing required fields, price availability, or category hierarchy extraction.
 
 ## Ethical Scraping
 
