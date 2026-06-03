@@ -49,13 +49,32 @@ The default command performs a no-network dry-run architecture check. To fetch p
 
 ## Output Schema
 
-To be documented when product extraction is implemented.
+`data/output/products.json` contains an array of product records:
+
+- `name`: required product display name.
+- `product_url`: required Safco product detail URL.
+- `sku`: product family SKU or item number when publicly visible.
+- `brand`: brand or manufacturer when publicly visible.
+- `category_hierarchy`: ordered category path from product breadcrumbs, excluding the product name.
+- `price`: public offer price when present in JSON-LD.
+- `currency`: offer currency when present.
+- `unit_or_pack_size`: best-effort pack or unit text parsed from public description/specification text.
+- `availability`: public stock indicator when present in JSON-LD.
+- `description`: public product description text.
+- `specifications`: visible description bullets or attribute-like text.
+- `image_urls`: public product image URLs.
+- `alternative_products`: related product URLs when present in static HTML recommendation containers.
+- `source_category`: target category used for discovery.
+- `source_position`: product position in the target category's discovered listing order.
+
+Nullable scalar fields are written as `null` when unavailable. Repeated fields are written as arrays and may be empty.
 
 ## Limitations
 
 - Default runs are intentionally capped per category.
-- Prices, availability, and product attributes are extracted only when publicly visible in unauthenticated HTML.
-- Product variations may need extra parsing or a browser/API fallback after the static extractor is implemented.
+- Category product URL discovery uses the public Algolia products index first because it matches the rendered category family-card order; static JSON-LD and anchor discovery remain as a fallback.
+- Prices, availability, and product attributes are extracted only when publicly visible in unauthenticated HTML or structured data.
+- Product variations and recommendation-driven alternative products may need extra parsing or a browser/API fallback if they are not present in static HTML.
 
 ## Failure Handling
 

@@ -91,25 +91,27 @@ Expected output:
 
 ## Phase 4: Product Extraction
 
-Status: Not started
+Status: Completed
 
-Phase checklist to write before coding:
+Phase checklist:
 
-- Define extraction fields and nullable behavior.
-- Verify extracted product order against the category listing source or rendered page.
-- Extract product name.
-- Extract brand or manufacturer.
-- Extract SKU, item number, or product code.
-- Extract category hierarchy.
-- Extract product URL.
-- Extract price if publicly visible.
-- Extract unit or pack size if available.
-- Extract availability or stock indicator if available.
-- Extract description.
-- Extract specifications or attributes.
-- Extract image URLs.
-- Extract alternative products if available.
-- Validate extraction on both required categories.
+- [x] Re-inspect category listing order and identify a source closer to the current rendered listing than raw JSON-LD `Product` traversal.
+- [x] Update `NavigatorAgent` so product link order is sourced from visible/listing markup when available, with JSON-LD only as fallback.
+- [x] Define extraction fields and nullable behavior.
+- [x] Extract product name.
+- [x] Extract brand or manufacturer.
+- [x] Extract SKU, item number, or product code.
+- [x] Extract category hierarchy.
+- [x] Extract product URL.
+- [x] Extract price if publicly visible.
+- [x] Extract unit or pack size if available.
+- [x] Extract availability or stock indicator if available.
+- [x] Extract description.
+- [x] Extract specifications or attributes.
+- [x] Extract image URLs.
+- [x] Extract alternative products if available.
+- [x] Validate extraction on both required categories with a small live run.
+- [x] Document remaining unavailable fields and ordering limitations.
 
 Expected output:
 

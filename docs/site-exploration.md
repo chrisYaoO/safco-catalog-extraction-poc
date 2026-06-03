@@ -93,7 +93,13 @@ Planned page classifiers:
 
 - Prices and availability are treated as publicly visible only if returned in unauthenticated static HTML.
 - Product variations may require additional parsing from grouped-product scripts or a later browser/API fallback.
-- The first `Product` found in JSON-LD does not necessarily match the visually/current first product shown on the category page. Later phases must preserve category/list ordering from the page or rendered listing source instead of assuming JSON-LD traversal order is display order.
+- The first `Product` found in JSON-LD does not necessarily match the visually/current first product shown on the category page. The rendered category grid is driven by Algolia rather than direct static anchors: `safco_prod_default_products` with `categories.level1:Dental Supplies /// <category name>` and `type_id:grouped` returns the family-card order. For Sutures & surgical products this returns 56 hits, with Surgifoam, Regenafill Bone Graft Plug, and Ossify Cortical Bone Sheet as the first three visible products. Dental Exam Gloves returns 101 grouped hits, so Algolia discovery must paginate.
+- Unit or pack size is best-effort text parsed from visible descriptions and specification bullets. Some surgical products expose use cases rather than package quantities at the family level, so this field can be null.
+- Alternative products are empty when recommendation containers are rendered client-side without static product links.
 - The prototype should keep the default per-category scrape limit enabled.
 - The scraper should use conservative delays and retries; Phase 2 made only a small number of exploratory requests.
 - The site may change selectors or structured data shape; extraction should log missing fields instead of hiding failures.
+
+Later targets:
+
+- Keep static HTML JSON-LD and anchor discovery as a fallback, then run an explicit fallback-only verification later. Current evidence shows it finds fewer category products than Algolia and does not match rendered display order.

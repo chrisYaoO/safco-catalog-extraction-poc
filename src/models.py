@@ -43,9 +43,12 @@ class ProductRecord:
     category_hierarchy: tuple[str, ...] = field(default_factory=tuple)
     price: str | None = None
     currency: str | None = None
+    unit_or_pack_size: str | None = None
     availability: str | None = None
     description: str | None = None
+    specifications: tuple[str, ...] = field(default_factory=tuple)
     image_urls: tuple[str, ...] = field(default_factory=tuple)
+    alternative_products: tuple[str, ...] = field(default_factory=tuple)
     source_category: str | None = None
     source_position: int | None = None
 
