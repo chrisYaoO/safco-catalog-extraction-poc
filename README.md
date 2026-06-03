@@ -24,6 +24,8 @@ Planned responsibilities:
 - `StorageAgent`: writes normalized output.
 - `ScrapeRunner`: coordinates retries, checkpointing, logging, and orchestration.
 
+Phase 3 implements these boundaries with a minimal static HTML and JSON-LD path. Full product field extraction and richer output schema are completed in later phases.
+
 ## Setup
 
 ```powershell
@@ -37,6 +39,12 @@ If `python` already points to a working Python 3.11+ interpreter on another mach
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.main
+```
+
+The default command performs a no-network dry-run architecture check. To fetch product detail pages and write JSON output:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.main --live
 ```
 
 ## Output Schema

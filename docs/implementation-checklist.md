@@ -65,19 +65,23 @@ Expected output:
 
 ## Phase 3: Core Agent Architecture
 
-Status: Not started
+Status: Complete
 
-Phase checklist to write before coding:
+Phase checklist:
 
-- Define agent interfaces and data flow.
-- Ensure navigation preserves category/list display order and does not assume JSON-LD product traversal order is the current first-product order.
-- Implement `NavigatorAgent`.
-- Implement `PageClassifierAgent`.
-- Implement `ExtractorAgent`.
-- Implement `ValidatorDeduplicatorAgent`.
-- Implement `StorageAgent`.
-- Implement `ScrapeRunner` or equivalent orchestrator.
-- Keep LLM usage optional and only where it adds practical value.
+- [x] Define shared data models for fetched pages, navigation results, extracted product records, validation summaries, and scrape results.
+- [x] Define agent interfaces and data flow: config -> runner -> navigator/classifier/extractor/validator/storage.
+- [x] Ensure navigation preserves category/list display order and does not assume JSON-LD product traversal order is the current first-product order.
+- [x] Implement `NavigatorAgent` with ordered product URL discovery placeholders backed by static HTML parsing.
+- [x] Implement `PageClassifierAgent` using URL and structured-data markers from Phase 2.
+- [x] Implement `ExtractorAgent` with a minimal JSON-LD extraction path to prove architecture wiring, leaving full field extraction to Phase 4.
+- [x] Implement `ValidatorDeduplicatorAgent` with required URL/name checks and URL/SKU deduplication.
+- [x] Implement `StorageAgent` with JSON output writing to prove the storage boundary.
+- [x] Implement `ScrapeRunner` orchestration with category iteration, scrape limit enforcement, and summary output.
+- [x] Keep LLM usage optional and out of the default path because static extraction is currently sufficient.
+- [x] Update `src/main.py` to run the architecture path.
+- [x] Update README architecture notes for the implemented components.
+- [x] Verify the CLI runs without network by default or with a dry-run-safe path.
 
 Expected output:
 
