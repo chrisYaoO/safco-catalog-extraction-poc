@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+@dataclass(frozen=True)
+class TargetCategory:
+    name: str
+    url: str
+
+
+@dataclass(frozen=True)
+class ScraperConfig:
+    target_categories: tuple[TargetCategory, ...]
+    output_dir: Path
+    log_dir: Path
+    default_scrape_limit_per_category: int
+    request_delay_seconds: float
+    max_retries: int
+    user_agent: str
+
+
+DEFAULT_CONFIG = ScraperConfig(
+    target_categories=(
+        TargetCategory(
+            name="Sutures & surgical products",
+            url="https://www.safcodental.com/catalog/sutures-surgical-products",
+        ),
+        TargetCategory(
+            name="Dental Exam Gloves",
+            url="https://www.safcodental.com/catalog/gloves",
+        ),
+    ),
+    output_dir=PROJECT_ROOT / "data" / "output",
+    log_dir=PROJECT_ROOT / "logs",
+    default_scrape_limit_per_category=20,
+    request_delay_seconds=1.5,
+    max_retries=3,
+    user_agent="SafcoCatalogExtractionPOC/0.1",
+)

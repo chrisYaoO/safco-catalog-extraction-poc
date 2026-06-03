@@ -1,0 +1,64 @@
+# Safco Catalog Extraction POC
+
+Runnable prototype for an agent-based product scraping and structured catalog extraction system targeting Safco Dental Supply.
+
+## Scope
+
+Target categories:
+
+- Sutures & surgical products: https://www.safcodental.com/catalog/sutures-surgical-products
+- Dental Exam Gloves: https://www.safcodental.com/catalog/gloves
+
+The prototype uses configurable scrape limits so development and sample runs stay polite and repeatable.
+
+## Architecture Overview
+
+To be completed as the implementation phases land.
+
+Planned responsibilities:
+
+- `NavigatorAgent`: discovers category, listing, pagination, and product URLs.
+- `PageClassifierAgent`: classifies category, listing, product, detail, and unknown pages.
+- `ExtractorAgent`: extracts product fields.
+- `ValidatorDeduplicatorAgent`: validates records and removes duplicates.
+- `StorageAgent`: writes normalized output.
+- `ScrapeRunner`: coordinates retries, checkpointing, logging, and orchestration.
+
+## Setup
+
+```powershell
+& "C:\Users\Chris Yao\AppData\Local\Programs\Python\Python311\python.exe" -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+If `python` already points to a working Python 3.11+ interpreter on another machine, `python -m venv .venv` is also fine.
+
+## Run
+
+```powershell
+.\.venv\Scripts\python.exe -m src.main
+```
+
+## Output Schema
+
+To be documented when product extraction is implemented.
+
+## Limitations
+
+To be documented during site exploration and extraction implementation.
+
+## Failure Handling
+
+To be documented when reliability controls are implemented.
+
+## Scaling to Production
+
+To be documented as the prototype architecture is implemented.
+
+## Data Quality Monitoring
+
+To be documented with the validation command and output summary.
+
+## Ethical Scraping
+
+The prototype should use conservative scrape limits, rate limiting, retries with backoff, and clear logging of failures or skipped pages.
