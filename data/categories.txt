@@ -1,0 +1,21 @@
+# Discovered Safco catalog categories. Reuse with: python -m src.main --live --category-file data/categories.txt
+Acrylics And Reline|https://www.safcodental.com/catalog/acrylics-and-reline
+Anesthetics|https://www.safcodental.com/catalog/anesthetics
+Burs And Diamonds|https://www.safcodental.com/catalog/burs-and-diamonds
+Cad Cam|https://www.safcodental.com/catalog/cad-cam
+Crown And Bridge|https://www.safcodental.com/catalog/crown-and-bridge
+Dental Disposables|https://www.safcodental.com/catalog/dental-disposables
+Dental Instruments|https://www.safcodental.com/catalog/dental-instruments
+Evacuation Products|https://www.safcodental.com/catalog/evacuation-products
+Finishing And Polishing|https://www.safcodental.com/catalog/finishing-and-polishing
+Gloves|https://www.safcodental.com/catalog/gloves
+Hemostatics Retraction|https://www.safcodental.com/catalog/hemostatics-retraction
+Impression Materials|https://www.safcodental.com/catalog/impression-materials
+Infection Control|https://www.safcodental.com/catalog/infection-control
+Miscellaneous|https://www.safcodental.com/catalog/miscellaneous
+Pharmaceuticals And Otc|https://www.safcodental.com/catalog/pharmaceuticals-and-otc
+Pins And Posts|https://www.safcodental.com/catalog/pins-and-posts
+Preventives|https://www.safcodental.com/catalog/preventives
+Restorative And Cosmetic Dentistry|https://www.safcodental.com/catalog/restorative-and-cosmetic-dentistry
+Sutures Surgical Products|https://www.safcodental.com/catalog/sutures-surgical-products
+X Ray|https://www.safcodental.com/catalog/x-ray

@@ -307,6 +307,8 @@ class ScrapeRunner:
         output_path = None
         csv_output_path = None
         if had_partial_failure and self._storage.outputs_exist(self._config.output_dir):
+            # Keep the last complete sample intact when a later crawl only
+            # partially succeeds; checkpoints still record what happened.
             self._logger.warning(
                 "output_write_skipped_due_to_partial_run",
                 valid_count=validation.valid_count,

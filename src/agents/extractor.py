@@ -40,6 +40,7 @@ class ExtractorAgent:
         description = product.get("description")
         description_text = self._normalize_text(str(description)) if description else None
         specifications = self._extract_specifications(page.html, description_text)
+        variants = self._extract_variants(page.html, product_url)
 
         return ProductRecord(
             name=str(product.get("name") or ""),
@@ -51,12 +52,12 @@ class ExtractorAgent:
             price=offers.get("price"),
             currency=offers.get("priceCurrency"),
             unit_or_pack_size=self._extract_unit_or_pack_size(specifications, description_text),
-            availability=self._normalize_availability(offers.get("availability")),
+            availability=self._aggregate_variant_availability(variants),
             description=description_text,
             specifications=specifications,
             image_urls=tuple(str(image) for image in images if image),
             alternative_products=self._extract_alternative_products(page.html),
-            variants=self._extract_variants(page.html, product_url),
+            variants=variants,
             source_category=source_category,
             source_category_url=source_category_url,
             source_position=source_position,
@@ -129,6 +130,8 @@ class ExtractorAgent:
 
     def _extract_brand(self, html_text: str, json_ld_brand: object) -> str | None:
         soup = BeautifulSoup(html_text, "html.parser")
+        # Safco's JSON-LD can expose the seller as the brand; prefer the visible
+        # manufacturer link because it matches what a reviewer sees on the PDP.
         for selector in (
             ".pdp-brand-review a[href*='/shop-by-manufacturer/']",
             ".product-manufacturer a[href*='/shop-by-manufacturer/']",
@@ -166,6 +169,8 @@ class ExtractorAgent:
         variants: list[JsonObject] = []
         seen: set[str] = set()
 
+        # Grouped products expose child item rows through different static
+        # sources depending on page type, so merge them by the strongest key.
         for variant in self._extract_master_data_variants(html_text):
             key = self._variant_key(variant)
             if key and key not in seen:
@@ -288,6 +293,19 @@ class ExtractorAgent:
         if normalized == "out of stock":
             return "OutOfStock"
         return text
+
+    def _aggregate_variant_availability(self, variants: tuple[JsonObject, ...]) -> str | None:
+        values = {
+            value
+            for variant in variants
+            if isinstance((value := self._optional_normalized(variant.get("availability"))), str)
+        }
+        if not values:
+            return "OutOfStock"
+        for value in ("InStock", "Backorder", "Special order", "Direct from manufacturer", "Non-purchasable"):
+            if value in values:
+                return value
+        return "Mixed" if len(values) > 1 else next(iter(values))
 
     def _normalize_price(self, value: object) -> str | None:
         text = self._optional_normalized(value)

@@ -4,7 +4,7 @@ from src.agents.extractor import ExtractorAgent
 from src.models import FetchedPage
 
 
-def test_extractor_normalizes_schema_org_availability():
+def test_extractor_treats_missing_variant_availability_as_out_of_stock():
     html = (
         '<script type="application/ld+json">'
         + json.dumps(
@@ -33,7 +33,56 @@ def test_extractor_normalizes_schema_org_availability():
         source_position=1,
     )
 
-    assert product.availability == "InStock"
+    assert product.availability == "OutOfStock"
+
+
+def test_extractor_aggregates_parent_availability_from_variants():
+    master_data = json.dumps(
+        {
+            "SKU1": {
+                "sku": "SKU1",
+                "name": "Variant one",
+                "stock_availability_label": "Backorder",
+            },
+            "SKU2": {
+                "sku": "SKU2",
+                "name": "Variant two",
+                "stock_availability_label": "Special order",
+            },
+        }
+    )
+    html = (
+        "<script>"
+        f"window.masterData = {json.dumps(master_data)};"
+        "</script>"
+        '<script type="application/ld+json">'
+        + json.dumps(
+            {
+                "@type": "Product",
+                "name": "A",
+                "url": "https://www.safcodental.com/product/a",
+                "offers": {
+                    "url": "https://www.safcodental.com/product/a",
+                    "availability": "https://schema.org/InStock",
+                },
+            }
+        )
+        + "</script>"
+    )
+
+    product = ExtractorAgent().extract_product(
+        FetchedPage(
+            url="https://www.safcodental.com/product/a",
+            final_url="https://www.safcodental.com/product/a",
+            status_code=200,
+            html=html,
+        ),
+        source_category="Gloves",
+        source_category_url="https://www.safcodental.com/catalog/gloves",
+        source_position=1,
+    )
+
+    assert product.availability == "Backorder"
 
 
 def test_extractor_prefers_visible_detail_page_brand_over_seller_json_ld():

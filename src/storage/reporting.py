@@ -42,6 +42,8 @@ class CrawlReporter:
                 sorted(Counter(self._discovery_source(row) for row in url_statuses).items())
             ),
             "fallback_discovered_url_count": sum(1 for row in url_statuses if row.get("fallback_used") is True),
+            # Keep the old generic field and the clearer HTTP-specific field
+            # aligned so existing reports remain readable.
             "http_fallback_discovered_url_count": sum(1 for row in url_statuses if row.get("fallback_used") is True),
             "timing_summary": {
                 "discovery_elapsed_seconds_by_category": self._discovery_elapsed_seconds_by_category(url_statuses),

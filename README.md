@@ -1,270 +1,255 @@
 # Safco Catalog Extraction POC
 
-Runnable prototype for an agent-based product scraping and structured catalog extraction system targeting Safco Dental Supply.
+Runnable proof of concept for extracting structured product catalog data from Safco Dental Supply.
 
-## Scope
-
-Target categories:
+The project targets the two required assignment categories:
 
 - Sutures & surgical products: https://www.safcodental.com/catalog/sutures-surgical-products
 - Dental Exam Gloves: https://www.safcodental.com/catalog/gloves
 
-The prototype uses configurable scrape limits so development and sample runs stay polite and repeatable.
+It produces reviewer-friendly JSON and CSV exports, a small SQLite database, category-level CSV files, logs, checkpoints, and a crawl quality report.
 
-## Architecture
+The project is designed to run from a clean virtual environment with only `requirements.txt` installed. No API keys, browser drivers, or LLM credentials are required for the current public-data workflow.
 
-The prototype is implemented as a small agentic workflow with explicit responsibilities rather than one monolithic scraping script. It uses `requests + BeautifulSoup` for product detail extraction because the required product pages expose public JSON-LD and static description content. Category listing discovery uses Safco's public Algolia product index first because it matches the rendered category family-card order and count; static HTML JSON-LD and anchors remain as a fallback.
+## What Is Included
 
-Agent responsibilities:
+- Agent-based crawl workflow with separate navigation, classification, extraction, validation, storage, and reporting responsibilities.
+- Deterministic extraction from public static HTML, JSON-LD, breadcrumbs, visible manufacturer links, and Magento grouped-product data.
+- Lightweight top-level category URL discovery from Safco's `/catalog` page into a reusable category list file.
+- Product URL discovery through Safco's public Algolia product index, with static HTML pagination as a fallback.
+- Retry handling, checkpoint reuse, URL status tracking, deduplication, and atomic output writes.
+- Tests for extraction, fallback discovery, storage, reporting, runner status tracking, and validation.
 
-- `NavigatorAgent`: discovers ordered category product URLs, including Algolia pagination.
-- `PageClassifierAgent`: classifies category, product, and unknown pages.
-- `ExtractorAgent`: extracts normalized product fields from product detail pages.
-- `ValidatorDeduplicatorAgent`: validates records and removes duplicates.
-- `StorageAgent`: writes JSON, CSV, SQLite, category CSV exports, and checkpoint files.
-- `CrawlReporter`: validates existing outputs and writes a data-quality report.
-- `ScrapeRunner`: coordinates retries, checkpointing, logging, and orchestration.
+## Assignment Coverage
 
-Supporting notes are in `docs/site-exploration.md`, and the phase-by-phase implementation checklist is in `docs/implementation-checklist.md`.
+This POC addresses the assignment scope as follows:
 
-## Why This Approach
-
-The target pages expose enough public static HTML and JSON-LD to support deterministic extraction, so the prototype avoids mandatory browser automation and LLM credentials. That keeps the project easier to run in a reviewer environment while still demonstrating agent boundaries, retry/recovery behavior, structured storage, and a clear production hardening path.
+- Product extraction: extracts name, brand, SKU, URL, price, currency, availability, descriptions, specifications, images, categories, variants, and pack-size information when visible in public page data.
+- Structured output: writes JSON, CSV, SQLite, category CSVs, checkpoints, logs, and a crawl quality report.
+- Agentic workflow: separates catalog category discovery, product URL navigation, page classification, extraction, validation and deduplication, storage, reporting, and orchestration.
+- Production-minded design: includes retries, request delay, checkpointing, URL status tracking, deduplication, idempotent writes, config-driven execution, and validation reporting.
+- Sample output: includes product records from both assignment target categories.
 
 ## Setup
 
-Windows example:
+Use Python 3.11 or newer.
+
+Windows:
 
 ```powershell
-& "C:\Users\Chris Yao\AppData\Local\Programs\Python\Python311\python.exe" -m venv .venv
+py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Cross-platform equivalent:
+Linux/macOS:
 
 ```bash
-python -m venv .venv
-python -m pip install -r requirements.txt
+python3.11 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
 ```
-
-If `python` already points to a working Python 3.11+ interpreter on another machine, the cross-platform commands are sufficient.
 
 ## Run
 
+Windows:
+
 ```powershell
 .\.venv\Scripts\python.exe -m src.main
-```
-
-The default command performs a no-network dry-run architecture check. To fetch product detail pages and write JSON output:
-
-```powershell
+.\.venv\Scripts\python.exe -m src.main --discover-categories
 .\.venv\Scripts\python.exe -m src.main --live
-```
-
-For a small repeatable sample run:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.main --live --limit 3 --request-delay 0.2
-```
-
-To compare Algolia discovery against static category HTML discovery, run the same category and limit twice:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.main --live --limit 3 --request-delay 0.2 --category-url "Dental Exam Gloves|https://www.safcodental.com/catalog/gloves" --discovery-mode algolia
-.\.venv\Scripts\python.exe -m src.main --live --limit 3 --request-delay 0.2 --category-url "Dental Exam Gloves|https://www.safcodental.com/catalog/gloves" --discovery-mode static-http
-```
-
-To crawl custom categories instead of the two defaults:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.main --live --category-url "Dental Exam Gloves|https://www.safcodental.com/catalog/gloves"
-```
-
-Multiple categories can also be read from a UTF-8 text file:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.main --live --category-file categories.txt
-```
-
-Each non-empty file line may be either a URL or `Category Name|https://...`. Lines starting with `#` are ignored.
-
-To validate the current output files and generate a crawl report:
-
-```powershell
 .\.venv\Scripts\python.exe -m src.main --validate
-```
-
-To force a from-scratch live crawl without reusing checkpoints:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.main --live --fresh
-```
-
-To run the focused local test suite:
-
-```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Runtime options:
+Linux/macOS:
 
-- `--live`: fetch category and product pages; without this flag the command is a no-network dry run.
-- `--limit`: maximum product detail pages to fetch per target category.
-- `--request-delay`: delay in seconds between successful HTTP requests.
-- `--request-timeout`: timeout in seconds for each HTTP request attempt.
-- `--output-dir`: directory for output files; checkpoint files are written to a sibling `checkpoints` directory.
-- `--fallback-max-pages`: maximum category pages to scan with HTTP fallback pagination when Algolia discovery is unavailable.
-- `--discovery-mode`: product URL discovery strategy; `auto` uses Algolia first and static HTTP fallback only when needed, while `algolia` and `static-http` force one strategy for comparison.
-- `--category-url`: custom category URL; repeat to crawl multiple categories. Optional format: `Category Name|https://...`.
-- `--category-file`: optional UTF-8 text file of category URLs, one per line.
-- `--validate`: inspect existing output files, print data quality counts, and write `crawl_report.json`.
-- `--fresh`: before a live crawl, delete the known output and checkpoint artifacts for the selected `--output-dir` so product detail pages are fetched again instead of reused from checkpoint.
+```bash
+./.venv/bin/python -m src.main
+./.venv/bin/python -m src.main --discover-categories
+./.venv/bin/python -m src.main --live
+./.venv/bin/python -m src.main --validate
+./.venv/bin/python -m pytest
+```
 
-## Sample Output
+Command meanings:
 
-The committed sample output is under `data/output/`:
+- No flag: dry-run wiring check; no network crawl.
+- `--discover-categories`: fetch `https://www.safcodental.com/catalog`, discover top-level Safco category URLs, write `data/categories.txt`, and exit.
+- `--live`: crawl the configured target categories and write outputs.
+- `--validate`: inspect existing outputs and regenerate `data/output/crawl_report.json`.
+- `pytest`: run the local test suite.
 
-- `products.json`: structured JSON sample.
-- `products.csv`: spreadsheet-friendly CSV sample.
-- `catalog.sqlite`: lightweight SQLite catalog output for query/upsert demonstration.
-- `by-category/*.csv`: optional category-specific review exports generated from the same canonical product records.
+Useful optional flags:
 
-The included sample was generated from the two required target categories with a high scrape limit that covers the discovered grouped product-family URLs for those categories. The current sample contains 157 product records: 56 from Sutures & surgical products and 101 from Dental Exam Gloves.
+- `--limit N`: maximum product detail pages per category.
+- `--request-delay SECONDS`: delay between successful HTTP requests.
+- `--fresh`: remove current output/checkpoint artifacts before a live crawl.
+- `--category-url "Name|https://..."`: crawl a custom category.
+- `--category-file categories.txt`: read custom categories from a UTF-8 text file. The generated `data/categories.txt` can be reused here.
+- `--discovery-mode auto|algolia|static-http`: choose the product URL discovery strategy.
 
-## Output Schema
+## Current Sample Output
 
-`data/output/products.json` contains an array of product records:
+Committed sample outputs are in `data/output/`:
 
-- `name`: required product display name.
-- `product_url`: required Safco product detail URL.
-- `product_id`: stable generated identifier derived from the normalized product URL.
-- `scraped_at`: UTC timestamp for the run that accepted the record into output.
-- `crawl_run_id`: unique identifier shared by records produced or reused during the same run.
-- `sku`: product family SKU or item number when publicly visible.
-- `brand`: brand or manufacturer when publicly visible.
-- `category_hierarchy`: ordered category path from product breadcrumbs, excluding the product name.
-- `price`: public offer price when present in JSON-LD.
-- `currency`: offer currency when present.
-- `unit_or_pack_size`: high-confidence packaging quantity parsed from public description/specification text, such as `300 gloves per box` or `Each box contains 100 gloves`.
-- `availability`: normalized public stock indicator when present in JSON-LD, such as `InStock`.
-- `description`: public product description text.
-- `specifications`: visible description bullets or attribute-like text.
-- `image_urls`: public product image URLs.
-- `alternative_products`: related product URLs when present in static HTML recommendation containers. Runtime recommendation carousels are intentionally left for the production roadmap.
-- `variants`: best-effort product variation or grouped-item data when statically available, including Magento grouped rows exposed through `window.masterData`.
-- `source_category`: target category used for discovery.
-- `source_category_url`: category URL used for discovery.
-- `source_position`: product position in the target category's discovered listing order.
-- `extraction_method`: extraction path used for the product record, such as deterministic JSON-LD or checkpoint reuse.
+- `products.json`: canonical structured product records.
+- `products.csv`: spreadsheet-friendly export of the same records.
+- `catalog.sqlite`: SQLite table for query/upsert demonstration.
+- `by-category/*.csv`: category-specific CSV exports.
+- `crawl_report.json`: output quality summary.
 
-Nullable scalar fields are written as `null` when unavailable. Repeated fields are written as arrays and may be empty. CSV output is also written to `data/output/products.csv`; simple repeated text fields are flattened with ` | `, while `variants` is written as a compact JSON array so child item fields remain machine-readable. The file is encoded as UTF-8 with BOM for spreadsheet compatibility.
+The current sample contains 157 product records:
 
-`products.json` and `products.csv` intentionally keep stable file names so reviewers and downstream jobs have predictable paths. If historical snapshots are needed, production can additionally write timestamped or run-scoped copies such as `data/output/runs/<crawl_run_id>/products.csv` while keeping the stable latest files as the primary export contract.
+- 56 from Sutures & surgical products.
+- 101 from Dental Exam Gloves.
 
-## SQLite Output
+Example validation summary from the current crawl report:
 
-Each successful full run also writes `data/output/catalog.sqlite`. The database contains a simple `products` table aligned with the normalized product schema. Repeated fields such as category hierarchy, specifications, images, alternatives, and variants are stored as JSON text to keep the prototype lightweight.
+- `total_products`: 157.
+- `Sutures & surgical products`: 56.
+- `Dental Exam Gloves`: 101.
+- `duplicate_records`: 0.
+- `missing_required_name`: 0.
+- `missing_required_product_url`: 0.
+- `failed_product_urls`: 0.
 
-Rows are upserted by stable `product_id`, with `product_url` also constrained unique. SQLite is included to demonstrate queryable, idempotent storage; CSV and JSON remain the primary reviewer-friendly outputs.
+## Reproducing Sample Output
 
-SQLite writes rely on SQLite transactions and upserts rather than whole-file atomic replacement. That is enough for the POC; production hardening should revisit backups, WAL mode, and storage-level recovery.
+The committed sample output can be regenerated from a clean checkout with these commands:
 
-The current SQLite table stores the latest known product state rather than a historical price timeline. That is reasonable for the POC because the assignment asks for queryable/exportable structured output. A production catalog should add a separate price or availability history table keyed by `product_id`, observed value, currency, crawl run ID, and observed timestamp if price-change tracking becomes a business requirement.
+Windows:
 
-## Discovery Trade-Offs
+```powershell
+.\.venv\Scripts\python.exe -m src.main --discover-categories
+.\.venv\Scripts\python.exe -m src.main --live --fresh --limit 200
+.\.venv\Scripts\python.exe -m src.main --validate
+.\.venv\Scripts\python.exe -m pytest
+```
 
-Category listing discovery uses Safco's public Algolia product index as the primary path and static category HTML as the fallback path.
+Linux/macOS:
 
-Algolia advantages:
+```bash
+./.venv/bin/python -m src.main --discover-categories
+./.venv/bin/python -m src.main --live --fresh --limit 200
+./.venv/bin/python -m src.main --validate
+./.venv/bin/python -m pytest
+```
 
-- Returns the grouped product-family cards that match the rendered category experience.
-- Provides clearer pagination and product counts for categories with many products.
-- Avoids parsing large Magento/Alpine template-heavy category HTML for every listing page.
+`--discover-categories` regenerates the lightweight top-level category list in `data/categories.txt`. The sample output crawl still uses the two default assignment categories from `src/config.py`; `--limit 200` is high enough to include the currently discovered product-family URLs for those two categories. `--validate` regenerates `data/output/crawl_report.json` from the output files and URL status checkpoint.
 
-Algolia trade-offs:
+## Architecture
 
-- Depends on page-exposed search configuration and index shape that Safco may change.
-- Requires clear logging so a drift or failed search request is visible rather than silently reducing coverage.
-- Should be treated as a public-site-derived integration, not as a private or authenticated API contract.
+The implementation is intentionally split into small agents instead of one large scraper:
 
-Static HTTP fallback advantages:
+- `CatalogDiscoveryAgent`: discovers top-level category URLs from Safco's catalog landing page and writes reusable category inputs.
+- `NavigatorAgent`: discovers ordered product URLs for selected categories.
+- `PageClassifierAgent`: identifies category and product pages.
+- `ExtractorAgent`: converts product detail pages into normalized product records.
+- `ValidatorDeduplicatorAgent`: checks required fields and removes duplicates.
+- `StorageAgent`: writes JSON, CSV, SQLite, category exports, and checkpoints.
+- `CrawlReporter`: summarizes output quality and crawl status.
+- `ScrapeRunner`: orchestrates the crawl, retries, checkpoint reuse, logging, and final output writes.
 
-- Simple, auditable, and easy to explain from the returned HTML.
-- Useful when Algolia configuration, credentials, index names, or filters drift.
-- Keeps the scraper functional for at least partial recovery without browser automation.
+This keeps the POC easy to review while still showing the production shape: discovery, extraction, validation, persistence, recovery, and reporting are separate concerns.
 
-Static HTTP fallback trade-offs:
+## Why This Approach
 
-- The category HTML is large and includes template fragments that can look like products.
-- Static JSON-LD and anchors can return fewer products than the rendered category grid.
-- Ordering may not match the storefront's visible family-card order.
+This project uses deterministic, task-specialized workflow agents rather than LLM-first extraction. Safco product pages expose the required fields through public static HTML, JSON-LD, breadcrumbs, visible manufacturer links, and Magento grouped-product data, so direct parsing is cheaper, repeatable, and easier to validate.
 
-Short live verification on June 4, 2026 used the Dental Exam Gloves category with `--limit 3`, `--request-delay 0.1`, and clean output directories for each mode. Algolia discovery found the first three product URLs in 1.562 seconds: Aquasoft, BeeSure SuperSlim Nitrile, and Microflex Ultraform. Static HTTP discovery found a different first three URLs in 3.875 seconds: Compac Nitrile, Crave, and Alasta Pro. Detail-page extraction time was similar once URLs were selected, with Algolia-sourced details averaging 2.531 seconds and static-HTTP-sourced details averaging 2.323 seconds for this small sample.
+Algolia discovery is the primary listing source because it more closely matches the rendered product-family order for the current storefront. Static HTML pagination remains available as an auditable fallback when Algolia is unavailable or changes.
 
-That result supports the current default: use Algolia first because it is faster for category discovery and better matches the rendered product-family listing order; keep static HTTP as a fallback because it is transparent, independent of the search index, and can still recover useful product URLs if Algolia configuration or filters drift. A production version should continue logging discovery elapsed time, discovery method, discovered URL count, and fallback usage per category so speed and coverage changes can be monitored over time.
+An LLM or browser fallback would be useful in production for selector drift, unknown layouts, or fields that deterministic extraction cannot recover. It is intentionally left out of the default POC path to avoid extra credentials, cost, nondeterminism, and reviewer setup friction.
 
-## LLM Fallback Design
+## Extraction Strategy
 
-LLM fallback is intentionally not implemented in this prototype because the required fields are available through deterministic public HTML and JSON-LD for the target categories. The assignment allows selective LLM use where it adds practical value; here, deterministic extraction is cheaper, faster, easier to validate, and easier for reviewers to run without credentials.
+Product detail pages expose enough public data in static HTML and JSON-LD, so the POC does not require browser automation or LLM credentials.
 
-A production LLM fallback should be gated and disabled by default. It would trigger only when deterministic extraction fails or detects schema drift, such as missing required fields, unknown page classification, irregular layout, or a selector repair candidate. Any LLM output must pass the same product schema validation and should fill only missing fields rather than overwriting reliable deterministic values. Logs and reports should track fallback skipped, attempted, succeeded, failed, latency, cost, and resulting `extraction_method`.
+The extractor reads:
 
-## Crawl Report
+- JSON-LD product data for name, URL, SKU, price, currency, image, and description.
+- Breadcrumb JSON-LD for category hierarchy.
+- Visible manufacturer links before JSON-LD brand, because Safco JSON-LD can use the seller as the brand.
+- Description bullets and high-confidence packaging phrases for specifications and unit/pack size.
+- Static Magento `window.masterData` where available for grouped-product variants and variant-level availability.
 
-The validation command writes `data/output/crawl_report.json`. The report includes total product count, count per category, missing required field counts, duplicate count, failed URLs from `url-status.json`, extraction method distribution, discovery source distribution, timing summary, LLM fallback usage count, HTTP fallback-discovered URL count, generation timestamp, and crawl run IDs present in the output. Live runs also generate this report at the end and print the same summary plus elapsed runtime.
+**LLM fallback is intentionally not implemented. A production version could add a gated LLM repair path for schema drift or missing fields, but deterministic extraction is cheaper, easier to validate, and easier for reviewers to run.**
 
-## Limitations
+## Discovery Strategy
 
-- Default runs are intentionally capped per category.
-- Category product URL discovery uses the public Algolia products index first because it matches the rendered category family-card order; paginated category HTML discovery with `?page=` remains as a fallback.
-- Prices, availability, and product attributes are extracted only when publicly visible in unauthenticated HTML or structured data.
-- Product variations are extracted on a best-effort basis when variant data is statically available, including grouped item rows in Magento `window.masterData`. Recommendation-driven alternative products are left as a production extension because they require replaying runtime recommendation services and deciding which recommendation unit types count as alternatives.
-- `unit_or_pack_size` intentionally uses conservative high-confidence packaging rules only. Ambiguous expressions such as individual sterile packaging, ordering instructions, or dosage-like unit text are left in `description`/`specifications`; a future gated LLM or browser/API fallback could classify those cases if broader coverage becomes important.
+The crawler has two discovery steps:
 
-## Failure Handling
+1. Catalog category discovery: `--discover-categories` fetches `https://www.safcodental.com/catalog`, extracts top-level Safco `/catalog/<slug>` links, deduplicates them in page order, and writes a lightweight `Name|URL` list to `data/categories.txt`. Nested subcategory links are intentionally left out of this file.
+2. Product URL discovery: a live crawl uses the default assignment categories, explicit `--category-url` values, or a `--category-file` such as `data/categories.txt`. For each selected category, `NavigatorAgent` discovers product URLs and the existing product extraction workflow continues unchanged.
 
-HTTP requests retry up to `max_retries` with exponential backoff based on `request_delay_seconds`. Each request attempt uses the configurable `request_timeout_seconds` value, exposed through `--request-timeout`; timed-out requests enter the same retry and failed-URL path as other HTTP failures. Failed category pages are skipped with a warning event. Failed product pages are skipped and the run continues so one bad page does not invalidate the sample export.
+Category pages contain large Magento/Hyva HTML and embedded Algolia configuration. The default `auto` mode uses Algolia first because it matches the rendered grouped product-family listing more closely than raw static links.
 
-Runs write structured JSONL events to `logs/scrape-events.jsonl`, including category start, product URL discovery, fetch failures, checkpoint reuse, extraction success, and output completion.
+If Algolia fails or is disabled, the navigator falls back to static category HTML and paginated `?page=` URLs. This fallback is less complete for the current storefront, but it keeps the scraper useful when the search integration changes.
 
-Checkpoint data is written to `data/checkpoints/products-checkpoint.json` after each successful product extraction. URL-level crawl status is written to `data/checkpoints/url-status.json`, including status, source category, discovery source, retry count, failure reason, and update timestamp.
+The default crawl still targets only the two assignment categories. The catalog discovery command proves the front of the chain from target site category discovery to the existing category-file crawl input without turning the POC into an unrestricted full-site crawler.
 
-A later run reuses checkpointed product records for matching discovered product URLs, while still respecting the current category list and scrape limit. URL status tracking makes failed, skipped, fetched, and extracted URLs visible for review and later resumability work.
+## Product Schema
 
-URL status is product URL scoped. Category page failures remain available in `logs/scrape-events.jsonl` rather than `url-status.json`.
+Each product record includes:
 
-## Idempotency
+- Identity and run metadata: `product_id`, `name`, `product_url`, `scraped_at`, `crawl_run_id`.
+- Commercial fields: `sku`, `brand`, `price`, `currency`, `availability`, `unit_or_pack_size`.
+- Catalog fields: `category_hierarchy`, `source_category`, `source_category_url`, `source_position`.
+- Content fields: `description`, `specifications`, `image_urls`, `variants`, `alternative_products`.
+- Traceability: `extraction_method`.
 
-Products are deduplicated by SKU when available, otherwise by product URL. Stable `product_id` values are derived from normalized product URLs, so rerunning the same category produces stable identifiers. Checkpoint reuse avoids refetching completed product details without changing the final validation and deduplication step.
+Repeated fields are arrays in JSON. In CSV, simple repeated values are joined with ` | `, while `variants` is stored as compact JSON so child item fields remain machine-readable.
 
-SQLite output uses the same stable `product_id` for upserts, so repeated successful runs update existing product rows instead of appending duplicates.
+`alternative_products` is included as a schema field and populated when statically visible. Dynamic recommendation carousels are out of scope for this POC and documented as a production extension.
 
-URL status checkpoints are keyed by product URL and rewritten atomically. Reruns update each URL status instead of appending duplicate checkpoint entries.
+Parent product `availability` is derived from variant availability when variants are present. The extractor intentionally does not use the parent JSON-LD offer availability for this field because grouped products can have mixed child-item stock states. The current aggregation priority is `InStock`, `Backorder`, `Special order`, `Direct from manufacturer`, then `Non-purchasable`; products without variant availability are marked `OutOfStock`.
 
-## Configuration and Secrets
+## Reliability
 
-Prototype execution is controlled by `src/config.py` and CLI overrides such as `--limit` and `--request-delay`. The current public-data workflow does not require secrets. If authenticated sources or paid APIs are added later, secrets should live in environment variables or a managed secret store, never in committed config or output files.
+The live runner is designed not to lose the last good sample output:
 
-## Scaling to Production
-
-To scale beyond the prototype:
-
-- Remove or raise `default_scrape_limit_per_category` only after validating rate limits and operational monitoring.
-- Persist checkpoints and outputs in durable object storage or a database instead of local files.
-- Move Algolia/category discovery and product detail extraction into scheduled jobs with queue-based retry.
-- Add a recommendation-ingestion job for alternative products only after the business contract is explicit. It should capture recommendation unit type, label, source service, rank, product URL or ID, price snapshot, and observed timestamp as structured recommendation edges rather than overloading the core product record.
-- Add a category discovery job that crawls `/catalog/` navigation, builds a category registry, and schedules each category independently with last-crawled timestamps, status, product-count deltas, and failure reasons.
-- Add per-domain request budgets, robots-policy review, alerting on failure rates, and schema drift checks.
-- Keep browser automation as a targeted fallback for fields that are unavailable in static HTML/API responses.
-
-## Deployment Path
-
-For production, package the scraper as a scheduled worker or containerized batch job. Mount durable storage for logs, checkpoints, and outputs; pass category targets and scrape limits through environment-specific configuration; and publish output artifacts to a downstream catalog store or review bucket after validation succeeds.
+- HTTP GET and JSON POST requests retry with exponential backoff.
+- Failed category or product pages are logged and skipped where possible.
+- Product checkpoints are written after successful extraction.
+- URL status tracks pending, fetched, extracted, skipped, failed, retry count, discovery source, and timing.
+- JSON and CSV outputs are written through temporary files and published atomically.
+- If a later crawl partially fails and previous outputs already exist, final output replacement is skipped while checkpoints still record what happened.
 
 ## Data Quality Monitoring
 
-Each run prints valid and duplicate counts. The validator tracks missing required fields (`name`, `product_url`) and duplicate removals by SKU or product URL. Production monitoring should track these counts over time by target category and alert on sudden changes in product count, missing required fields, price availability, category hierarchy extraction, discovery method, discovery elapsed time, and fallback usage.
+The validation command and `crawl_report.json` track:
 
-## Ethical Scraping
+- Total product records.
+- Product count per source category.
+- Missing required fields.
+- Duplicate product IDs and URLs.
+- Failed, skipped, retried, and extracted URL statuses.
+- Discovery source and fallback usage.
+- Extraction method distribution.
+- LLM fallback usage count, which is expected to stay `0` in this POC.
+- Variant availability coverage through extracted variant records when visible.
 
-The prototype defaults to capped sample runs and configurable request delays. It avoids browser automation unless a field cannot be recovered from public static/API responses. A production rollout should review Safco's current robots and terms, enforce per-domain request budgets, and coordinate larger crawls through scheduled jobs rather than ad hoc unrestricted runs.
+## Limitations
+
+- The default target scope is the two assignment categories, not the whole Safco catalog.
+- The scraper uses only unauthenticated public data.
+- `--discover-categories` creates a lightweight category URL list; it does not automatically crawl every discovered category.
+- Prices, variant availability, variants, and pack sizes are extracted only when visible in static data.
+- Alternative products are best-effort; dynamic recommendation carousels are left as a production extension.
+- SQLite stores the latest product state, not historical price or availability timelines.
+
+## Production Path
+
+To turn this POC into a production crawler:
+
+- Move outputs and checkpoints from local files to durable storage.
+- Promote the lightweight category list into a category registry with source URL, display name, first-seen timestamp, last-crawled timestamp, status, product-count delta, and failure reason.
+- Run category discovery and product extraction as scheduled or queued jobs, with category-level selection and request budgets rather than ad hoc full-site crawls.
+- Add monitoring for product counts, missing fields, failed URLs, fallback usage, and schema drift.
+- Add browser or LLM fallback only for fields that deterministic extraction cannot recover.
+- Review robots/terms, enforce request budgets, and coordinate larger crawls through scheduled jobs.
+- Add history tables for price and availability if change tracking becomes required.
+
+## Configuration
+
+Defaults live in `src/config.py`. Runtime overrides are available through CLI flags such as `--limit`, `--request-delay`, `--request-timeout`, `--output-dir`, `--category-url`, `--category-file`, `--discover-categories`, and `--discovery-mode`.
+
+No secrets are required for the current public-data workflow.

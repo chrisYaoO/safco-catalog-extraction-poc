@@ -6,7 +6,9 @@ from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from src.agents.catalog_discovery import CatalogDiscoveryAgent
 from src.config import DEFAULT_CONFIG, TargetCategory
+from src.scraper.http_client import HttpClient
 from src.scraper.runner import ScrapeRunner
 from src.storage.reporting import CrawlReporter
 from src.storage.storage_agent import StorageAgent
@@ -43,6 +45,13 @@ def _load_category_file(path: Path) -> tuple[TargetCategory, ...]:
         except ValueError as error:
             raise ValueError(f"{path}:{line_number}: {error}") from error
     return tuple(categories)
+
+
+def _write_text_atomic(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = path.with_name(f".{path.name}.tmp")
+    temp_path.write_text(text, encoding="utf-8")
+    temp_path.replace(path)
 
 
 def _print_report_summary(report: dict, report_path: Path, elapsed_seconds: float | None = None) -> None:
@@ -120,6 +129,22 @@ def main() -> None:
         help="Optional UTF-8 text file of category URLs, one per line. Lines may use 'Category Name|https://...'.",
     )
     parser.add_argument(
+        "--discover-categories",
+        action="store_true",
+        help="Fetch the Safco catalog page, discover category URLs, write a category file, and exit.",
+    )
+    parser.add_argument(
+        "--catalog-url",
+        default="https://www.safcodental.com/catalog",
+        help="Catalog page used by --discover-categories.",
+    )
+    parser.add_argument(
+        "--category-output",
+        type=Path,
+        default=Path("data/categories.txt"),
+        help="Output path for --discover-categories. Defaults to data/categories.txt.",
+    )
+    parser.add_argument(
         "--validate",
         action="store_true",
         help="Validate existing output files, print data quality counts, and write crawl_report.json.",
@@ -142,6 +167,8 @@ def main() -> None:
         parser.error("--fresh requires --live")
     if args.fresh and args.validate:
         parser.error("--fresh cannot be combined with --validate")
+    if args.discover_categories and (args.live or args.validate or args.fresh):
+        parser.error("--discover-categories cannot be combined with --live, --validate, or --fresh")
 
     custom_categories: list[TargetCategory] = []
     for category_url in args.category_url:
@@ -167,6 +194,18 @@ def main() -> None:
         request_timeout_seconds=args.request_timeout,
         discovery_mode=args.discovery_mode,
     )
+
+    if args.discover_categories:
+        # Keep category discovery as a light pre-crawl step. The generated list is
+        # then fed into the existing --category-file path without changing product crawling.
+        page = HttpClient(config).fetch(args.catalog_url)
+        catalog_discovery = CatalogDiscoveryAgent()
+        categories = catalog_discovery.discover_categories(page.html, page.final_url)
+        _write_text_atomic(args.category_output, catalog_discovery.format_category_file(categories))
+        print(f"Discovered categories: {len(categories)}")
+        print(f"Category file written: {args.category_output}")
+        return
+
     print("Safco Catalog Extraction POC")
     print(f"Output directory: {config.output_dir}")
     print(f"Default scrape limit per category: {config.default_scrape_limit_per_category}")

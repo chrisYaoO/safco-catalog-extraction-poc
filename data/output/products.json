@@ -146,7 +146,7 @@
     "price": "149.49",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "Backorder",
     "description": "Ossify Bone Sheet is 100% laminar cortical bone that has been demineralized, which makes it flexible allowing it to be contoured, molded and trimmed. This enables it to be used as a membrane and can be screwed, tacked or sutured into place. It can be placed alone or in combination with particulate allograft to regenerate larger defects. It comes pre-hydrated and ready to use.",
     "specifications": [
       "Ossify Bone Sheet is 100% laminar cortical bone that has been demineralized, which makes it flexible allowing it to be contoured, molded and trimmed. This enables it to be used as a membrane and can be screwed, tacked or sutured into place. It can be placed alone or in combination with particulate allograft to regenerate larger defects. It comes pre-hydrated and ready to use."
@@ -2405,7 +2405,7 @@
     "price": "174.29",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "Special order",
     "description": "SafeDay IV administration sets are indicated for 24-hour use. Components are not made with DEHP, latex or natural rubber. Sterile packaging permits direct placement of set on sterile field. Cost-effective needle-free access ports are designed to provide an effective barrier against microbial contamination.",
     "specifications": [
       "SafeDay IV administration sets are indicated for 24-hour use. Components are not made with DEHP, latex or natural rubber. Sterile packaging permits direct placement of set on sterile field. Cost-effective needle-free access ports are designed to provide an effective barrier against microbial contamination."
@@ -2697,7 +2697,7 @@
     "price": "108.99",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Biocompatible Type I bovine Achilles tendon collagen. The absorbable, implantable material creates a barrier to protect PDL development from fast growing tissues. Supports wound stabilization and allows essential nutrients to pass through. Indicated for GTR procedures. Absorbable within 4-8 weeks. Appears white in the dry state; translucent and non-slippery when wet. Cut to size and shape.",
     "specifications": [
       "Indicated for GTR procedures.",
@@ -2792,7 +2792,7 @@
     "price": "102.59",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Please note: These products are on backorder with indefinite delivery. Safco will not be accepting orders for these products until inventory is received. Absorbable collagen membranes made from purified bovine tendon. Provides wound stabilization and creates space during guided tissue regeneration where a longer absorption rate is desired. Material is pliable and does not become slippery when hydrated. Indicated for guided tissue regeneration procedures in periodontal defects to enhance regeneration of the periodontal apparatus. Sterile, individually packed (1 per box). HeliMend \u2013 Absorbs in 4 to 8 weeks. HeliMend Advanced \u2013 Absorbs in 18 weeks.",
     "specifications": [
       "Please note: These products are on backorder with indefinite delivery. Safco will not be accepting orders for these products until inventory is received. Absorbable collagen membranes made from purified bovine tendon. Provides wound stabilization and creates space during guided tissue regeneration where a longer absorption rate is desired. Material is pliable and does not become slippery when hydrated. Indicated for guided tissue regeneration procedures in periodontal defects to enhance regeneration of the periodontal apparatus. Sterile, individually packed (1 per box). HeliMend \u2013 Absorbs in 4 to 8 weeks. HeliMend Advanced \u2013 Absorbs in 18 weeks."
@@ -3140,7 +3140,7 @@
     "price": "133.79",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "Backorder",
     "description": "FDA-approved non-antibiotic cleanser and chemical desiccant that quickly eradicates biofilm from infected tissue surfaces without impacting healthy tissues. Safely debrides, coagulates, seals and reduces bleeding and pain, allowing the body to use its own defenses to promote natural healing. Antibiotic-free way to treat periodontal disease. Acts as a hemostatic. Flows easily into pits, furcations and deep pockets to effectively remove pathogens. Application takes seconds. Safe on dentin, enamel, porcelain and titanium.",
     "specifications": [
       "Antibiotic-free way to treat periodontal disease.",
@@ -3310,7 +3310,7 @@
     "price": "178.49",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "Backorder",
     "description": "Visible light cured periodontal dressing in a convenient syringe delivery system for direct placement onto the surgical site. Forms a firm, elastic covering. Translucent pink for superior esthetics. Tasteless.",
     "specifications": [
       "Visible light cured periodontal dressing in a convenient syringe delivery system for direct placement onto the surgical site. Forms a firm, elastic covering. Translucent pink for superior esthetics. Tasteless."
@@ -3356,7 +3356,7 @@
     "price": "1118.99",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "Special order",
     "description": "Sterile, shear-weave, absorbable hemostat used to control bleeding in tooth extractions and oral surgery. Produced from oxidized regenerated cellulose to ensure purity and consistency. Fully absorbable within 7-14 days. Strong yet flexible and malleable to conform to irregular surfaces; may be folded or cut to size.",
     "specifications": [
       "Sterile, shear-weave, absorbable hemostat used to control bleeding in tooth extractions and oral surgery. Produced from oxidized regenerated cellulose to ensure purity and consistency. Fully absorbable within 7-14 days. Strong yet flexible and malleable to conform to irregular surfaces; may be folded or cut to size."
@@ -3573,7 +3573,7 @@
     "price": "228.99",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "Special order",
     "description": "Thin, soft, pliable collagen tape used for dressing minor wounds. Tape accelerates wound healing and is absorbed into the body after 10 to 14 days. Sterile and individually packaged.",
     "specifications": [
       "Thin, soft, pliable collagen tape used for dressing minor wounds. Tape accelerates wound healing and is absorbed into the body after 10 to 14 days. Sterile and individually packaged."
@@ -5201,7 +5201,7 @@
     "price": "52.49",
     "currency": "USD",
     "unit_or_pack_size": null,
-    "availability": "InStock",
+    "availability": "Direct from manufacturer",
     "description": "Miltex Regular Surgeon's Needles.",
     "specifications": [
       "Miltex Regular Surgeon's Needles."
@@ -10478,7 +10478,7 @@
     "price": "37.99",
     "currency": "USD",
     "unit_or_pack_size": "200 gloves per box",
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Powder-free chloroprene exam gloves. Thin, ultralight, neoprene exam glove designed for heightened tactile sensitivity. US Ergonomics certified for exceptional wet grip. Features ERGOFORM\u2122 technology to reduce stress on joints, ligaments, and tendons in the hands and wrists. Textured fingertip finish Beaded cuff Ambidextrous Green color Thickness: at palm 2.8 mils; at fingertip 3.5 mils 200 gloves per box (180 per box in size XL) Order 10 boxes to purchase a case",
     "specifications": [
       "Textured fingertip finish",
@@ -10623,7 +10623,7 @@
     "price": "31.79",
     "currency": "USD",
     "unit_or_pack_size": "200 gloves per box",
-    "availability": "InStock",
+    "availability": "Backorder",
     "description": "Powder-free chloroprene examination gloves. Textured fingertip finish Beaded cuff Ambidextrous Green color Polymer coated for easy donning Thickness: at palm 3.2 mils; at fingertip 3.4 mils; \u00b10.2 200 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Textured fingertip finish",
@@ -10984,7 +10984,7 @@
     "price": "15.99",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Powder-free nitrile exam gloves. Made from a durable and soft nitrile formulation manufactured without chemical accelerators, helping to protect the user from allergies. Textured fingertip finish Beaded cuff Ambidextrous Pink color Thickness: at palm 3.1 mils; at fingertip 5.5 mils 100 gloves per box Order 10 boxes to purchase a case Tested for use with chemotherapy drugs",
     "specifications": [
       "Textured fingertip finish",
@@ -11110,7 +11110,7 @@
     "price": "7.90",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "Backorder",
     "description": "Nitrile powder-free exam gloves. Maximum strength and durability. Fully-textured finish for improved grip Beaded cuff Chlorinated Ambidextrous Black color Thickness: at palm 5.0 mils; at fingertips 6.0 mils 100 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Fully-textured finish for improved grip",
@@ -11219,7 +11219,7 @@
     "price": "7.49",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Powder-free nitrile exam gloves. High strength and durability. Approved for chemotherapy and fentanyl treatment. Micro-textured finish for improved grip Beaded cuff Chlorinated Ambidextrous Blue color Thickness: at palm 4.5 mils; at fingertips 6.0 mils 100 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Micro-textured finish for improved grip",
@@ -12688,7 +12688,7 @@
     "price": "10.29",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Powder-free nitrile exam gloves. Good tactile sensitivity with maximum puncture resistance. Textured whole hand finish Beaded cuff Chlorinated Ambidextrous Blue color Thickness: at palm 4.3 mils; at fingertip 5 mils; \u00b1 0.8 100 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Textured whole hand finish",
@@ -12984,7 +12984,7 @@
     "price": "8.99",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "Backorder",
     "description": "Powder-free latex exam gloves. Premium quality. Honeycomb textured fingertips and palms Beaded cuff Non-Chlorinated Ambidextrous 50\u03bcg or less of latex protein White color Polymer coated for easy donning 100 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Honeycomb textured fingertips and palms",
@@ -14189,7 +14189,7 @@
     "price": "28.59",
     "currency": "USD",
     "unit_or_pack_size": "200 gloves per box",
-    "availability": "InStock",
+    "availability": "Backorder",
     "description": "Powder-free chloroprene examination gloves. Fingertip textured Beaded cuff Ambidextrous Chloroprene (Neoprene) Green color Polymer coated for easy donning Thickness: at palm 3.0 mils; at fingertip 3.5 mils 200 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Fingertip textured",
@@ -14777,7 +14777,7 @@
     "price": "21.99",
     "currency": "USD",
     "unit_or_pack_size": "300 gloves per box",
-    "availability": "InStock",
+    "availability": "Backorder",
     "description": "Powder-free nitrile exam gloves. Thinner, but stronger and more elastic than normal nitrile gloves. The softer, more relaxed formulation is ideal for its ability to reduce muscle fatigue. Textured fingertip finish Beaded cuff Non-chlorinated Ambidextrous Blue color Thickness: at palm 2.5 mils; at fingertip 3.0 mils. 300 gloves per box 10 boxes in a case",
     "specifications": [
       "Textured fingertip finish",
@@ -15087,7 +15087,7 @@
     "price": "10.99",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Powder-free nitrile exam gloves. Soft fit gloves with a textured finish for comfort and control. Textured fingertip finish Beaded cuff Non-chlorinated Ambidextrous White color Thickness: at palm 3.1 mils; at fingertip 3.9 mils 100 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Textured fingertip finish",
@@ -15730,7 +15730,7 @@
     "price": "6.99",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Latex powder-free exam gloves. Multi-layer latex glove that combines the elasticity of latex and the strength of copolymers. Fusion bonding protects against cracking and peeling in normal use. Textured fingertip finish Beaded cuff Polymer coated Ambidextrous Natural white color 100 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Textured fingertip finish",
@@ -15984,7 +15984,7 @@
     "price": "13.49",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Powder-free latex exam gloves. Medical grade exam glove. Textured whole hand finish Beaded cuff Chlorinated Ambidextrous 50\u03bcg or less of latex protein Natural color Polymer coated for easy donning 100 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Textured whole hand finish",
@@ -16132,7 +16132,7 @@
     "price": "12.49",
     "currency": "USD",
     "unit_or_pack_size": "100 gloves per box",
-    "availability": "InStock",
+    "availability": "OutOfStock",
     "description": "Powder-free, form-fitting, latex exam gloves. Textured whole hand finish Beaded cuff Chlorinated Ambidextrous 50\u03bcg or less of latex protein Natural color 100 gloves per box Order 10 boxes to purchase a case",
     "specifications": [
       "Textured whole hand finish",

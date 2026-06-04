@@ -24,16 +24,19 @@ data/output/*
 !data/output/by-category/*.csv
 data/checkpoints/*
 !data/checkpoints/
-!data/checkpoints/url-status.json
+.scratch/
 
 # Local configuration and secrets
 .env
 .env.*
-!.env.example
 
 # Local assignment attachment
 Take Home Test for AI team (final).pdf
 Take Home Test for AI team (final).docx
+
+# Internal planning and agent working notes
+docs/
+CONTEXT.md
 
 # OS/editor files
 .DS_Store

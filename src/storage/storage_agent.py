@@ -85,6 +85,8 @@ class StorageAgent:
                 for product in products:
                     writer.writerow(self._csv_row(product))
 
+        # JSON and CSV are the reviewer-facing pair, so publish them together
+        # only after both temporary files have been written successfully.
         self._atomic_write_many(((json_path, write_json), (csv_path, write_csv)))
         return json_path, csv_path
 
