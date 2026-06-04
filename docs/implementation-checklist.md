@@ -176,21 +176,28 @@ Notes:
 
 ## Phase 7: Add Validation Command and Crawl Report
 
+Status: Complete
+
 Goal: Give reviewers a fast way to inspect output health.
 
 Checklist:
 
-- [ ] Add a validation command or script.
-- [ ] Print total product count.
-- [ ] Print product count per category.
-- [ ] Print missing field counts.
-- [ ] Print duplicate count.
-- [ ] Include failed URLs from URL status when available.
-- [ ] Include extraction method distribution.
-- [ ] Include LLM fallback usage count.
-- [ ] Write `data/output/crawl_report.json`.
-- [ ] Include timestamp and/or crawl run ID in the report.
-- [ ] Add focused tests if feasible.
+- [x] Add a validation command or script.
+- [x] Print total product count.
+- [x] Print product count per category.
+- [x] Print missing field counts.
+- [x] Print duplicate count.
+- [x] Include failed URLs from URL status when available.
+- [x] Include extraction method distribution.
+- [x] Include LLM fallback usage count.
+- [x] Write `data/output/crawl_report.json`.
+- [x] Include timestamp and/or crawl run ID in the report.
+- [x] Add focused tests if feasible.
+
+Notes:
+
+- Validation is available through `python -m src.main --validate`.
+- `crawl_report.json` is generated from existing output files and URL status checkpoints; it does not perform a crawl.
 
 ## Phase 8: Focused Tests and Clean Environment Verification
 

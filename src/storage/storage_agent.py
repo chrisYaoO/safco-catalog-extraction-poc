@@ -44,6 +44,11 @@ class StorageAgent:
         self._atomic_write_text(output_path, json.dumps(payload, indent=2))
         return output_path
 
+    def write_json_payload(self, payload, output_path: Path) -> Path:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        self._atomic_write_text(output_path, json.dumps(payload, indent=2, sort_keys=True))
+        return output_path
+
     def write_csv(self, products: list[ProductRecord], output_dir: Path) -> Path:
         output_dir.mkdir(parents=True, exist_ok=True)
         output_path = output_dir / "products.csv"

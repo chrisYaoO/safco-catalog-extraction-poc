@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from src.config import DEFAULT_CONFIG, TargetCategory
 from src.scraper.runner import ScrapeRunner
+from src.storage.reporting import CrawlReporter
 
 
 def _category_name_from_url(url: str) -> str:
@@ -78,6 +79,11 @@ def main() -> None:
         type=Path,
         help="Optional UTF-8 text file of category URLs, one per line. Lines may use 'Category Name|https://...'.",
     )
+    parser.add_argument(
+        "--validate",
+        action="store_true",
+        help="Validate existing output files, print data quality counts, and write crawl_report.json.",
+    )
     args = parser.parse_args()
     if args.limit < 1:
         parser.error("--limit must be at least 1")
@@ -113,6 +119,20 @@ def main() -> None:
     print("Target categories:")
     for category in config.target_categories:
         print(f"- {category.name}: {category.url}")
+
+    if args.validate:
+        reporter = CrawlReporter()
+        report_path, report = reporter.write_report(config.output_dir)
+        print("Validation report")
+        print(f"Total products: {report['total_product_count']}")
+        print(f"Products per category: {report['product_count_per_category']}")
+        print(f"Missing fields: {report['missing_field_counts']}")
+        print(f"Duplicate count: {report['duplicate_count']}")
+        print(f"Failed URLs: {len(report['failed_urls'])}")
+        print(f"Extraction methods: {report['extraction_method_distribution']}")
+        print(f"LLM fallback usage count: {report['llm_fallback_usage_count']}")
+        print(f"Crawl report written: {report_path}")
+        return
 
     runner = ScrapeRunner(config)
     result = runner.run(dry_run=not args.live)

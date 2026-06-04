@@ -67,6 +67,12 @@ Multiple categories can also be read from a UTF-8 text file:
 
 Each non-empty file line may be either a URL or `Category Name|https://...`. Lines starting with `#` are ignored.
 
+To validate the current output files and generate a crawl report:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.main --validate
+```
+
 Runtime options:
 
 - `--live`: fetch category and product pages; without this flag the command is a no-network dry run.
@@ -75,6 +81,7 @@ Runtime options:
 - `--fallback-max-pages`: maximum category pages to scan with HTTP fallback pagination when Algolia discovery is unavailable.
 - `--category-url`: custom category URL; repeat to crawl multiple categories. Optional format: `Category Name|https://...`.
 - `--category-file`: optional UTF-8 text file of category URLs, one per line.
+- `--validate`: inspect existing output files, print data quality counts, and write `crawl_report.json`.
 
 ## Sample Output
 
@@ -122,6 +129,10 @@ Each successful full run also writes `data/output/catalog.sqlite`. The database 
 Rows are upserted by stable `product_id`, with `product_url` also constrained unique. SQLite is included to demonstrate queryable, idempotent storage; CSV and JSON remain the primary reviewer-friendly outputs.
 
 SQLite writes rely on SQLite transactions and upserts rather than whole-file atomic replacement. That is enough for the POC; production hardening should revisit backups, WAL mode, and storage-level recovery.
+
+## Crawl Report
+
+The validation command writes `data/output/crawl_report.json`. The report includes total product count, count per category, missing required field counts, duplicate count, failed URLs from `url-status.json`, extraction method distribution, LLM fallback usage count, fallback-discovered URL count, generation timestamp, and crawl run IDs present in the output.
 
 ## Limitations
 
