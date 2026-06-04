@@ -22,8 +22,8 @@ This checklist is the execution guide for the Safco Catalog Extraction POC impro
 - Algolia category discovery is routed through the shared `HttpClient` retry/logging path.
 - Static category fallback pages through `?page=` when Algolia discovery is unavailable.
 - Output writing uses temporary files and atomic replacement for `products.json`, `products.csv`, and checkpoint files.
-- Product schema does not yet include `scraped_at`, `crawl_run_id`, `source_category_url`, `extraction_method`, or `variants`.
-- SQLite output, URL-level checkpoint status, validator/report command, tests, custom category URLs, category files, and gated LLM fallback are not yet implemented.
+- Product schema includes `scraped_at`, `crawl_run_id`, `source_category_url`, `extraction_method`, and best-effort `variants`.
+- SQLite output is implemented. URL-level checkpoint status, validator/report command, tests, and gated LLM fallback are not yet implemented.
 
 ## Phase 0: Inspect and Plan
 
@@ -109,17 +109,25 @@ Notes:
 
 ## Phase 4: Add SQLite Storage
 
+Status: Complete
+
 Goal: Demonstrate production-minded structured persistence while keeping CSV/JSON reviewer-friendly.
 
 Checklist:
 
-- [ ] Add lightweight SQLite output, for example `data/output/catalog.sqlite`.
-- [ ] Create a simple `products` table aligned with the normalized product schema.
-- [ ] Store repeated fields as JSON text unless a normalized child table is clearly worth the complexity.
-- [ ] Add an upsert keyed by a stable unique constraint, likely `product_id` or normalized `product_url`.
-- [ ] Keep JSON and CSV writes unchanged as primary visible outputs.
-- [ ] Add a focused storage verification for insert/update/idempotency.
-- [ ] Document SQLite purpose and limitations in README.
+- [x] Add lightweight SQLite output, for example `data/output/catalog.sqlite`.
+- [x] Create a simple `products` table aligned with the normalized product schema.
+- [x] Store repeated fields as JSON text unless a normalized child table is clearly worth the complexity.
+- [x] Add an upsert keyed by a stable unique constraint, likely `product_id` or normalized `product_url`.
+- [x] Keep JSON and CSV writes unchanged as primary visible outputs.
+- [x] Add a focused storage verification for insert/update/idempotency.
+- [x] Document SQLite purpose and limitations in README.
+
+Notes:
+
+- SQLite writes to `data/output/catalog.sqlite` and uses `product_id` as the upsert key, with `product_url` also unique.
+- JSON and CSV remain the primary reviewer-friendly outputs.
+- SQLite uses SQLite transactions and upserts rather than whole-file atomic replacement. That is sufficient for this POC, but production hardening should revisit durability settings such as backups, WAL mode, and storage-level recovery.
 
 ## Phase 5: Add Gated LLM Fallback
 

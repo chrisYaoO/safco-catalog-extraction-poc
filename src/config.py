@@ -21,6 +21,7 @@ class ScraperConfig:
     default_scrape_limit_per_category: int
     fallback_max_pages_per_category: int
     write_category_csv_exports: bool
+    write_sqlite_output: bool
     request_delay_seconds: float
     max_retries: int
     user_agent: str
@@ -42,6 +43,7 @@ DEFAULT_CONFIG = ScraperConfig(
     default_scrape_limit_per_category=20,
     fallback_max_pages_per_category=25,
     write_category_csv_exports=True,
+    write_sqlite_output=True,
     request_delay_seconds=1.5,
     max_retries=3,
     user_agent="SafcoCatalogExtractionPOC/0.1",

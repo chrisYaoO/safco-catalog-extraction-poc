@@ -82,6 +82,7 @@ The committed sample output is under `data/output/`:
 
 - `products.json`: structured JSON sample.
 - `products.csv`: spreadsheet-friendly CSV sample.
+- `catalog.sqlite`: lightweight SQLite catalog output for query/upsert demonstration.
 - `by-category/*.csv`: optional category-specific review exports generated from the same canonical product records.
 
 The included sample was generated with two required target categories and a small scrape limit. It contains products from both Sutures & surgical products and Dental Exam Gloves.
@@ -114,6 +115,14 @@ The included sample was generated with two required target categories and a smal
 
 Nullable scalar fields are written as `null` when unavailable. Repeated fields are written as arrays and may be empty. CSV output is also written to `data/output/products.csv`; repeated fields are flattened with ` | ` and the file is encoded as UTF-8 with BOM for spreadsheet compatibility.
 
+## SQLite Output
+
+Each successful full run also writes `data/output/catalog.sqlite`. The database contains a simple `products` table aligned with the normalized product schema. Repeated fields such as category hierarchy, specifications, images, alternatives, and variants are stored as JSON text to keep the prototype lightweight.
+
+Rows are upserted by stable `product_id`, with `product_url` also constrained unique. SQLite is included to demonstrate queryable, idempotent storage; CSV and JSON remain the primary reviewer-friendly outputs.
+
+SQLite writes rely on SQLite transactions and upserts rather than whole-file atomic replacement. That is enough for the POC; production hardening should revisit backups, WAL mode, and storage-level recovery.
+
 ## Limitations
 
 - Default runs are intentionally capped per category.
@@ -132,6 +141,8 @@ Checkpoint data is written to `data/checkpoints/products-checkpoint.json` after 
 ## Idempotency
 
 Products are deduplicated by SKU when available, otherwise by product URL. Stable `product_id` values are derived from normalized product URLs, so rerunning the same category produces stable identifiers. Checkpoint reuse avoids refetching completed product details without changing the final validation and deduplication step.
+
+SQLite output uses the same stable `product_id` for upserts, so repeated successful runs update existing product rows instead of appending duplicates.
 
 ## Configuration and Secrets
 

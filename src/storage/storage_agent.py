@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import sqlite3
 import tempfile
 from dataclasses import asdict
 from pathlib import Path
@@ -12,6 +13,30 @@ from src.models import ProductRecord
 
 
 class StorageAgent:
+    SQLITE_COLUMNS = (
+        "product_id",
+        "name",
+        "product_url",
+        "scraped_at",
+        "crawl_run_id",
+        "sku",
+        "brand",
+        "category_hierarchy",
+        "price",
+        "currency",
+        "unit_or_pack_size",
+        "availability",
+        "description",
+        "specifications",
+        "image_urls",
+        "alternative_products",
+        "variants",
+        "source_category",
+        "source_category_url",
+        "source_position",
+        "extraction_method",
+    )
+
     def write_json(self, products: list[ProductRecord], output_dir: Path) -> Path:
         output_dir.mkdir(parents=True, exist_ok=True)
         output_path = output_dir / "products.json"
@@ -79,6 +104,29 @@ class StorageAgent:
             written_paths.append(output_path)
         return tuple(written_paths)
 
+    def write_sqlite(self, products: list[ProductRecord], output_dir: Path) -> Path:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        sqlite_path = output_dir / "catalog.sqlite"
+        connection = sqlite3.connect(sqlite_path)
+        try:
+            self._ensure_products_table(connection)
+            rows = [self._sqlite_row(product) for product in products]
+            placeholders = ", ".join("?" for _ in self.SQLITE_COLUMNS)
+            update_columns = [column for column in self.SQLITE_COLUMNS if column != "product_id"]
+            update_clause = ", ".join(f"{column}=excluded.{column}" for column in update_columns)
+            connection.executemany(
+                f"""
+                INSERT INTO products ({", ".join(self.SQLITE_COLUMNS)})
+                VALUES ({placeholders})
+                ON CONFLICT(product_id) DO UPDATE SET {update_clause}
+                """,
+                rows,
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        return sqlite_path
+
     def outputs_exist(self, output_dir: Path) -> bool:
         return (output_dir / "products.json").exists() or (output_dir / "products.csv").exists()
 
@@ -88,6 +136,41 @@ class StorageAgent:
             if isinstance(value, (tuple, list)):
                 row[key] = " | ".join(str(item) for item in value)
         return row
+
+    def _ensure_products_table(self, connection: sqlite3.Connection) -> None:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS products (
+                product_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                product_url TEXT NOT NULL UNIQUE,
+                scraped_at TEXT,
+                crawl_run_id TEXT,
+                sku TEXT,
+                brand TEXT,
+                category_hierarchy TEXT NOT NULL DEFAULT '[]',
+                price TEXT,
+                currency TEXT,
+                unit_or_pack_size TEXT,
+                availability TEXT,
+                description TEXT,
+                specifications TEXT NOT NULL DEFAULT '[]',
+                image_urls TEXT NOT NULL DEFAULT '[]',
+                alternative_products TEXT NOT NULL DEFAULT '[]',
+                variants TEXT NOT NULL DEFAULT '[]',
+                source_category TEXT,
+                source_category_url TEXT,
+                source_position INTEGER,
+                extraction_method TEXT
+            )
+            """
+        )
+
+    def _sqlite_row(self, product: ProductRecord) -> tuple[object, ...]:
+        row = asdict(product)
+        for key in ("category_hierarchy", "specifications", "image_urls", "alternative_products", "variants"):
+            row[key] = json.dumps(row.get(key) or [], ensure_ascii=False)
+        return tuple(row.get(column) for column in self.SQLITE_COLUMNS)
 
     def _atomic_write_text(self, output_path: Path, content: str) -> None:
         self._atomic_write_many(((output_path, lambda path: path.write_text(content, encoding="utf-8")),))

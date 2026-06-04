@@ -130,6 +130,9 @@ class ScrapeRunner:
             )
         else:
             output_path, csv_output_path = self._storage.write_outputs(valid_products, self._config.output_dir)
+            if self._config.write_sqlite_output:
+                sqlite_output_path = self._storage.write_sqlite(valid_products, self._config.output_dir)
+                self._logger.info("sqlite_output_written", path=str(sqlite_output_path))
             if self._config.write_category_csv_exports:
                 category_csv_paths = self._storage.write_category_csv_exports(valid_products, self._config.output_dir)
                 self._logger.info(
