@@ -20,6 +20,7 @@ class ScraperConfig:
     log_dir: Path
     default_scrape_limit_per_category: int
     fallback_max_pages_per_category: int
+    write_category_csv_exports: bool
     request_delay_seconds: float
     max_retries: int
     user_agent: str
@@ -40,6 +41,7 @@ DEFAULT_CONFIG = ScraperConfig(
     log_dir=PROJECT_ROOT / "logs",
     default_scrape_limit_per_category=20,
     fallback_max_pages_per_category=25,
+    write_category_csv_exports=True,
     request_delay_seconds=1.5,
     max_retries=3,
     user_agent="SafcoCatalogExtractionPOC/0.1",

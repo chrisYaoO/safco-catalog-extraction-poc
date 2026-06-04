@@ -103,3 +103,4 @@ Planned page classifiers:
 Later targets:
 
 - Keep static HTML JSON-LD and anchor discovery as a fallback, then run an explicit fallback-only verification later. Current evidence shows it finds fewer category products than Algolia and does not match rendered display order.
+- Grouped product variants need deeper recovery. Some pages expose grouped item rows through client-side Alpine/Magento state rather than static HTML or JSON-LD, so current `variants` extraction is best-effort and may return an empty array. A later browser/API fallback should target those grouped item sources directly.

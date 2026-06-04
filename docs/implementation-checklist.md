@@ -85,20 +85,27 @@ Notes:
 
 ## Phase 3: Improve Schema, Metadata, and Product Variations
 
+Status: Complete
+
 Goal: Make output records more auditable without making category-specific files the primary data model.
 
 Checklist:
 
-- [ ] Extend `ProductRecord` with `scraped_at`, `crawl_run_id`, `source_category_url`, `extraction_method`, and `variants`.
-- [ ] Ensure every run has one stable `crawl_run_id` propagated through extraction, storage, logging, and reports.
-- [ ] Populate `scraped_at` at extraction or accepted-record time using UTC ISO-8601.
-- [ ] Populate `source_category_url` from the discovery category.
-- [ ] Populate `extraction_method` with values such as deterministic JSON-LD, deterministic HTML, Algolia discovery, HTTP fallback, or LLM fallback as appropriate.
-- [ ] Add best-effort variation/item extraction from visible static data or embedded scripts without heavy browser automation.
-- [ ] Keep one canonical `products.csv`.
-- [ ] Keep one canonical `products.json`.
-- [ ] Add optional category-specific CSV exports for reviewer convenience only.
-- [ ] Update README schema documentation.
+- [x] Extend `ProductRecord` with `scraped_at`, `crawl_run_id`, `source_category_url`, `extraction_method`, and `variants`.
+- [x] Ensure every run has one stable `crawl_run_id` propagated through extraction, storage, logging, and reports.
+- [x] Populate `scraped_at` at extraction or accepted-record time using UTC ISO-8601.
+- [x] Populate `source_category_url` from the discovery category.
+- [x] Populate `extraction_method` with values such as deterministic JSON-LD, deterministic HTML, Algolia discovery, HTTP fallback, or LLM fallback as appropriate.
+- [x] Add best-effort variation/item extraction from visible static data or embedded scripts without heavy browser automation.
+- [x] Keep one canonical `products.csv`.
+- [x] Keep one canonical `products.json`.
+- [x] Add optional category-specific CSV exports for reviewer convenience only.
+- [x] Update README schema documentation.
+
+Notes:
+
+- Category-specific CSV files are secondary review exports under `data/output/by-category/`; canonical outputs remain `products.json` and `products.csv`.
+- Variant extraction is best-effort from additional structured Product data or static grouped-item attributes. Client-only grouped item state remains a later browser/API fallback candidate.
 
 ## Phase 4: Add SQLite Storage
 

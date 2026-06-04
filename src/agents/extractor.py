@@ -6,7 +6,7 @@ import re
 
 from bs4 import BeautifulSoup
 
-from src.models import FetchedPage, ProductRecord
+from src.models import FetchedPage, JsonObject, ProductRecord
 from src.utils.structured_data import extract_json_ld, find_product_objects, walk_json
 
 
@@ -15,6 +15,7 @@ class ExtractorAgent:
         self,
         page: FetchedPage,
         source_category: str,
+        source_category_url: str,
         source_position: int,
     ) -> ProductRecord | None:
         products = find_product_objects(page.html)
@@ -53,8 +54,11 @@ class ExtractorAgent:
             specifications=specifications,
             image_urls=tuple(str(image) for image in images if image),
             alternative_products=self._extract_alternative_products(page.html),
+            variants=self._extract_variants(page.html, product_url),
             source_category=source_category,
+            source_category_url=source_category_url,
             source_position=source_position,
+            extraction_method="deterministic_json_ld",
         )
 
     def _extract_category_hierarchy(self, html_text: str) -> tuple[str, ...]:
@@ -135,6 +139,70 @@ class ExtractorAgent:
                     seen.add(url)
                     urls.append(url)
         return tuple(urls)
+
+    def _extract_variants(self, html_text: str, parent_product_url: str) -> tuple[JsonObject, ...]:
+        variants: list[JsonObject] = []
+        seen: set[str] = set()
+
+        for product in find_product_objects(html_text)[1:]:
+            if not isinstance(product, dict):
+                continue
+            variant = self._variant_from_product_object(product)
+            key = self._variant_key(variant)
+            if key and variant.get("product_url") != parent_product_url and key not in seen:
+                seen.add(key)
+                variants.append(variant)
+
+        soup = BeautifulSoup(html_text, "html.parser")
+        for element in soup.find_all(attrs={"data-product-sku": True}):
+            variant = self._variant_from_static_element(element)
+            key = self._variant_key(variant)
+            if key and key not in seen:
+                seen.add(key)
+                variants.append(variant)
+
+        return tuple(variants)
+
+    def _variant_from_product_object(self, product: dict) -> JsonObject:
+        offers = product.get("offers") if isinstance(product.get("offers"), dict) else {}
+        brand = product.get("brand") if isinstance(product.get("brand"), dict) else {}
+        variant: JsonObject = {
+            "name": self._optional_normalized(product.get("name")),
+            "sku": self._optional_normalized(product.get("sku")),
+            "brand": self._optional_normalized(brand.get("name")),
+            "product_url": self._optional_normalized(product.get("url") or offers.get("url")),
+            "price": self._optional_normalized(offers.get("price")),
+            "currency": self._optional_normalized(offers.get("priceCurrency")),
+            "availability": self._optional_normalized(offers.get("availability")),
+        }
+        return {key: value for key, value in variant.items() if value}
+
+    def _variant_from_static_element(self, element) -> JsonObject:
+        price_element = element.select_one(".price, [data-price-amount]")
+        price = None
+        if price_element:
+            price = price_element.get("data-price-amount") or price_element.get_text(" ", strip=True)
+
+        variant: JsonObject = {
+            "name": self._optional_normalized(element.get("data-product-name") or element.get_text(" ", strip=True)),
+            "sku": self._optional_normalized(element.get("data-product-sku")),
+            "product_id": self._optional_normalized(element.get("data-product-id")),
+            "price": self._optional_normalized(price),
+        }
+        return {key: value for key, value in variant.items() if value}
+
+    def _variant_key(self, variant: JsonObject) -> str | None:
+        for key in ("sku", "product_url", "product_id", "name"):
+            value = variant.get(key)
+            if isinstance(value, str) and value:
+                return f"{key}:{value.lower()}"
+        return None
+
+    def _optional_normalized(self, value: object) -> str | None:
+        if value is None:
+            return None
+        text = self._normalize_text(str(value))
+        return text or None
 
     def _normalize_text(self, value: str) -> str:
         return " ".join(html.unescape(value).split())

@@ -82,6 +82,7 @@ The committed sample output is under `data/output/`:
 
 - `products.json`: structured JSON sample.
 - `products.csv`: spreadsheet-friendly CSV sample.
+- `by-category/*.csv`: optional category-specific review exports generated from the same canonical product records.
 
 The included sample was generated with two required target categories and a small scrape limit. It contains products from both Sutures & surgical products and Dental Exam Gloves.
 
@@ -92,6 +93,8 @@ The included sample was generated with two required target categories and a smal
 - `name`: required product display name.
 - `product_url`: required Safco product detail URL.
 - `product_id`: stable generated identifier derived from the normalized product URL.
+- `scraped_at`: UTC timestamp for the run that accepted the record into output.
+- `crawl_run_id`: unique identifier shared by records produced or reused during the same run.
 - `sku`: product family SKU or item number when publicly visible.
 - `brand`: brand or manufacturer when publicly visible.
 - `category_hierarchy`: ordered category path from product breadcrumbs, excluding the product name.
@@ -103,8 +106,11 @@ The included sample was generated with two required target categories and a smal
 - `specifications`: visible description bullets or attribute-like text.
 - `image_urls`: public product image URLs.
 - `alternative_products`: related product URLs when present in static HTML recommendation containers.
+- `variants`: best-effort product variation or grouped-item data when statically available.
 - `source_category`: target category used for discovery.
+- `source_category_url`: category URL used for discovery.
 - `source_position`: product position in the target category's discovered listing order.
+- `extraction_method`: extraction path used for the product record, such as deterministic JSON-LD or checkpoint reuse.
 
 Nullable scalar fields are written as `null` when unavailable. Repeated fields are written as arrays and may be empty. CSV output is also written to `data/output/products.csv`; repeated fields are flattened with ` | ` and the file is encoded as UTF-8 with BOM for spreadsheet compatibility.
 
@@ -113,7 +119,7 @@ Nullable scalar fields are written as `null` when unavailable. Repeated fields a
 - Default runs are intentionally capped per category.
 - Category product URL discovery uses the public Algolia products index first because it matches the rendered category family-card order; paginated category HTML discovery with `?page=` remains as a fallback.
 - Prices, availability, and product attributes are extracted only when publicly visible in unauthenticated HTML or structured data.
-- Product variations and recommendation-driven alternative products may need extra parsing or a browser/API fallback if they are not present in static HTML.
+- Product variations are extracted on a best-effort basis when variant data is statically available; grouped-product variants and recommendation-driven alternative products may still need a browser/API fallback when the site only exposes them through client-side state.
 
 ## Failure Handling
 

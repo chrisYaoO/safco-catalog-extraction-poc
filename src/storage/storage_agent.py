@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import tempfile
 from dataclasses import asdict
 from pathlib import Path
@@ -55,6 +56,29 @@ class StorageAgent:
         self._atomic_write_many(((json_path, write_json), (csv_path, write_csv)))
         return json_path, csv_path
 
+    def write_category_csv_exports(self, products: list[ProductRecord], output_dir: Path) -> tuple[Path, ...]:
+        category_dir = output_dir / "by-category"
+        products_by_category: dict[str, list[ProductRecord]] = {}
+        for product in products:
+            category = product.source_category or "uncategorized"
+            products_by_category.setdefault(category, []).append(product)
+
+        written_paths: list[Path] = []
+        for category, category_products in sorted(products_by_category.items()):
+            output_path = category_dir / f"{self._slugify(category)}.csv"
+            fieldnames = list(ProductRecord.__dataclass_fields__.keys())
+
+            def write_csv(path: Path, rows: list[ProductRecord] = category_products) -> None:
+                with path.open("w", encoding="utf-8-sig", newline="") as file:
+                    writer = csv.DictWriter(file, fieldnames=fieldnames)
+                    writer.writeheader()
+                    for product in rows:
+                        writer.writerow(self._csv_row(product))
+
+            self._atomic_write_many(((output_path, write_csv),))
+            written_paths.append(output_path)
+        return tuple(written_paths)
+
     def outputs_exist(self, output_dir: Path) -> bool:
         return (output_dir / "products.json").exists() or (output_dir / "products.csv").exists()
 
@@ -93,6 +117,10 @@ class StorageAgent:
         handle.close()
         return Path(handle.name)
 
+    def _slugify(self, value: str) -> str:
+        slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+        return slug or "category"
+
     def write_checkpoint(self, products: list[ProductRecord], output_dir: Path) -> Path:
         checkpoint_dir = output_dir.parent / "checkpoints"
         checkpoint_dir.mkdir(parents=True, exist_ok=True)
@@ -112,7 +140,7 @@ class StorageAgent:
         if not isinstance(payload, list):
             return []
         products: list[ProductRecord] = []
-        tuple_fields = {"category_hierarchy", "specifications", "image_urls", "alternative_products"}
+        tuple_fields = {"category_hierarchy", "specifications", "image_urls", "alternative_products", "variants"}
         for item in payload:
             if not isinstance(item, dict):
                 continue

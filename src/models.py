@@ -39,6 +39,8 @@ class ProductRecord:
     name: str
     product_url: str
     product_id: str | None = None
+    scraped_at: str | None = None
+    crawl_run_id: str | None = None
     sku: str | None = None
     brand: str | None = None
     category_hierarchy: tuple[str, ...] = field(default_factory=tuple)
@@ -50,8 +52,11 @@ class ProductRecord:
     specifications: tuple[str, ...] = field(default_factory=tuple)
     image_urls: tuple[str, ...] = field(default_factory=tuple)
     alternative_products: tuple[str, ...] = field(default_factory=tuple)
+    variants: tuple[JsonObject, ...] = field(default_factory=tuple)
     source_category: str | None = None
+    source_category_url: str | None = None
     source_position: int | None = None
+    extraction_method: str | None = None
 
 
 @dataclass(frozen=True)

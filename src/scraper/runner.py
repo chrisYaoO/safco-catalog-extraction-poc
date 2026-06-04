@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import datetime, timezone
+from uuid import uuid4
+
 from src.agents.extractor import ExtractorAgent
 from src.agents.navigator import NavigatorAgent
 from src.agents.page_classifier import PageClassifierAgent
@@ -35,9 +39,11 @@ class ScrapeRunner:
     def run(self, dry_run: bool = True) -> ScrapeResult:
         products: list[ProductRecord] = []
         had_partial_failure = False
+        crawl_run_id = uuid4().hex
+        scraped_at = datetime.now(timezone.utc).isoformat()
 
         if dry_run:
-            self._logger.info("dry_run_started")
+            self._logger.info("dry_run_started", crawl_run_id=crawl_run_id)
             valid_products, validation = self._validator.validate_and_deduplicate(products)
             return ScrapeResult(
                 products=tuple(valid_products),
@@ -48,7 +54,7 @@ class ScrapeRunner:
 
         checkpoint_products = self._storage.load_checkpoint(self._config.output_dir)
         products_by_url = {product.product_url: product for product in checkpoint_products}
-        self._logger.info("run_started", checkpoint_count=len(checkpoint_products))
+        self._logger.info("run_started", checkpoint_count=len(checkpoint_products), crawl_run_id=crawl_run_id)
 
         for category in self._config.target_categories:
             self._logger.info("category_started", category=category.name, url=category.url)
@@ -73,7 +79,13 @@ class ScrapeRunner:
 
             for link in navigation.product_links:
                 if link.url in products_by_url:
-                    products.append(products_by_url[link.url])
+                    checkpoint_product = self._with_run_metadata(
+                        products_by_url[link.url],
+                        crawl_run_id=crawl_run_id,
+                        scraped_at=scraped_at,
+                        source_category_url=navigation.category_url,
+                    )
+                    products.append(checkpoint_product)
                     self._logger.info("product_checkpoint_reused", url=link.url, category=category.name)
                     continue
                 try:
@@ -89,9 +101,16 @@ class ScrapeRunner:
                 product = self._extractor.extract_product(
                     page=product_page,
                     source_category=navigation.category_name,
+                    source_category_url=navigation.category_url,
                     source_position=link.position,
                 )
                 if product:
+                    product = self._with_run_metadata(
+                        product,
+                        crawl_run_id=crawl_run_id,
+                        scraped_at=scraped_at,
+                        source_category_url=navigation.category_url,
+                    )
                     products.append(product)
                     products_by_url[product.product_url] = product
                     self._storage.write_checkpoint(list(products_by_url.values()), self._config.output_dir)
@@ -111,6 +130,13 @@ class ScrapeRunner:
             )
         else:
             output_path, csv_output_path = self._storage.write_outputs(valid_products, self._config.output_dir)
+            if self._config.write_category_csv_exports:
+                category_csv_paths = self._storage.write_category_csv_exports(valid_products, self._config.output_dir)
+                self._logger.info(
+                    "category_csv_exports_written",
+                    count=len(category_csv_paths),
+                    paths=[str(path) for path in category_csv_paths],
+                )
         self._storage.write_checkpoint(list(products_by_url.values()), self._config.output_dir)
         self._logger.info(
             "run_completed",
@@ -118,6 +144,7 @@ class ScrapeRunner:
             duplicate_count=validation.duplicate_count,
             skipped_count=validation.skipped_count,
             partial_failure=had_partial_failure,
+            crawl_run_id=crawl_run_id,
             json_output=str(output_path),
             csv_output=str(csv_output_path),
         )
@@ -126,4 +153,19 @@ class ScrapeRunner:
             validation=validation,
             output_path=output_path,
             csv_output_path=csv_output_path,
+        )
+
+    def _with_run_metadata(
+        self,
+        product: ProductRecord,
+        crawl_run_id: str,
+        scraped_at: str,
+        source_category_url: str,
+    ) -> ProductRecord:
+        return replace(
+            product,
+            crawl_run_id=crawl_run_id,
+            scraped_at=scraped_at,
+            source_category_url=product.source_category_url or source_category_url,
+            extraction_method=product.extraction_method or "checkpoint_reuse",
         )
