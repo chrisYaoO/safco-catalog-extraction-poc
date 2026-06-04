@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import re
+from decimal import Decimal, InvalidOperation
 
 from bs4 import BeautifulSoup
 
@@ -44,12 +46,12 @@ class ExtractorAgent:
             product_url=product_url,
             product_id=self._stable_product_id(product_url),
             sku=product.get("sku"),
-            brand=brand.get("name"),
+            brand=self._extract_brand(page.html, brand.get("name")),
             category_hierarchy=self._extract_category_hierarchy(page.html),
             price=offers.get("price"),
             currency=offers.get("priceCurrency"),
             unit_or_pack_size=self._extract_unit_or_pack_size(specifications, description_text),
-            availability=offers.get("availability"),
+            availability=self._normalize_availability(offers.get("availability")),
             description=description_text,
             specifications=specifications,
             image_urls=tuple(str(image) for image in images if image),
@@ -110,10 +112,10 @@ class ExtractorAgent:
         description: str | None,
     ) -> str | None:
         patterns = [
-            r"\b\d+\s*(?:gloves|sponges|pieces|pcs|items|sutures|blades)\s+per\s+(?:box|pack|case)\b",
-            r"\b\d+\s*/\s*(?:box|pack|case|pkg)\b",
-            r"\b(?:box|pack|case)\s+of\s+\d+\b",
-            r"\b\d+\s+(?:boxes|packs|cases)\s+to\s+purchase\s+a\s+case\b",
+            r"\b(?:each\s+)?box\s+contains\s+\d+\s+(?:[\w-]+\s+){0,3}(?:gloves|sponges|pieces|pcs|items|sutures|blades)\b",
+            r"\b\d+\s*(?:[\w-]+\s+){0,3}(?:gloves|sponges|pieces|pcs|items|sutures|blades)\s+per\s+(?:box|pack|case|bag|bottle|vial)\b",
+            r"\b(?:box|pack|case|bag|bottle|vial)\s+of\s+\d+\b",
+            r"\b\d+\s*/\s*(?:box|pack|case|pkg|bag|bottle|vial)\b",
         ]
         candidates = list(specifications)
         if description:
@@ -124,6 +126,26 @@ class ExtractorAgent:
                 if match:
                     return self._normalize_text(match.group(0))
         return None
+
+    def _extract_brand(self, html_text: str, json_ld_brand: object) -> str | None:
+        soup = BeautifulSoup(html_text, "html.parser")
+        for selector in (
+            ".pdp-brand-review a[href*='/shop-by-manufacturer/']",
+            ".product-manufacturer a[href*='/shop-by-manufacturer/']",
+        ):
+            brand_link = soup.select_one(selector)
+            if brand_link:
+                brand = self._optional_normalized(brand_link.get_text(" ", strip=True))
+                if brand:
+                    return brand
+
+        for script in soup.find_all("script"):
+            script_text = script.string or script.get_text()
+            match = re.search(r'"manufacturer_name"\s*:\s*"([^"]+)"', script_text)
+            if match:
+                return self._normalize_text(json.loads(f'"{match.group(1)}"'))
+
+        return self._optional_normalized(json_ld_brand)
 
     def _extract_alternative_products(self, html_text: str) -> tuple[str, ...]:
         soup = BeautifulSoup(html_text, "html.parser")
@@ -144,6 +166,12 @@ class ExtractorAgent:
         variants: list[JsonObject] = []
         seen: set[str] = set()
 
+        for variant in self._extract_master_data_variants(html_text):
+            key = self._variant_key(variant)
+            if key and key not in seen:
+                seen.add(key)
+                variants.append(variant)
+
         for product in find_product_objects(html_text)[1:]:
             if not isinstance(product, dict):
                 continue
@@ -163,6 +191,43 @@ class ExtractorAgent:
 
         return tuple(variants)
 
+    def _extract_master_data_variants(self, html_text: str) -> tuple[JsonObject, ...]:
+        match = re.search(r'window\.masterData\s*=\s*"((?:\\.|[^"\\])*)"', html_text)
+        if not match:
+            return ()
+        try:
+            master_data_text = json.loads(f'"{match.group(1)}"')
+            master_data = json.loads(master_data_text)
+        except json.JSONDecodeError:
+            return ()
+        if not isinstance(master_data, dict):
+            return ()
+
+        variants: list[JsonObject] = []
+        for item_number, item in master_data.items():
+            if not isinstance(item, dict):
+                continue
+            variant: JsonObject = {
+                "item_number": self._optional_normalized(item_number),
+                "sku": self._optional_normalized(item.get("sku") or item_number),
+                "magento_product_id": self._optional_normalized(item.get("id")),
+                "manufacturer_part_number": self._optional_normalized(item.get("manufacturer_part_number")),
+                "name": self._optional_normalized(item.get("name")),
+                "description": self._optional_normalized(item.get("description")),
+                "brand": self._optional_normalized(item.get("manufacturer_name")),
+                "availability": self._normalize_master_data_availability(item.get("stock_availability_label") or item.get("stock_availability")),
+                "price": self._normalize_price(item.get("product_price")),
+                "source": "magento_master_data",
+            }
+            currency = self._optional_normalized(item.get("currency"))
+            if currency:
+                variant["currency"] = currency
+            for flag in ("on_offer", "price_drop"):
+                if isinstance(item.get(flag), bool):
+                    variant[flag] = item[flag]
+            variants.append({key: value for key, value in variant.items() if value is not None and value != ""})
+        return tuple(variants)
+
     def _variant_from_product_object(self, product: dict) -> JsonObject:
         offers = product.get("offers") if isinstance(product.get("offers"), dict) else {}
         brand = product.get("brand") if isinstance(product.get("brand"), dict) else {}
@@ -173,7 +238,7 @@ class ExtractorAgent:
             "product_url": self._optional_normalized(product.get("url") or offers.get("url")),
             "price": self._optional_normalized(offers.get("price")),
             "currency": self._optional_normalized(offers.get("priceCurrency")),
-            "availability": self._optional_normalized(offers.get("availability")),
+            "availability": self._normalize_availability(offers.get("availability")),
         }
         return {key: value for key, value in variant.items() if value}
 
@@ -206,6 +271,32 @@ class ExtractorAgent:
 
     def _normalize_text(self, value: str) -> str:
         return " ".join(html.unescape(value).split())
+
+    def _normalize_availability(self, value: object) -> str | None:
+        text = self._optional_normalized(value)
+        if not text:
+            return None
+        return text.rsplit("/", 1)[-1] if text.startswith("https://schema.org/") else text
+
+    def _normalize_master_data_availability(self, value: object) -> str | None:
+        text = self._optional_normalized(value)
+        if not text:
+            return None
+        normalized = text.lower().replace("_", " ")
+        if normalized == "in stock":
+            return "InStock"
+        if normalized == "out of stock":
+            return "OutOfStock"
+        return text
+
+    def _normalize_price(self, value: object) -> str | None:
+        text = self._optional_normalized(value)
+        if not text:
+            return None
+        try:
+            return format(Decimal(text), "f").rstrip("0").rstrip(".")
+        except InvalidOperation:
+            return text
 
     def _stable_product_id(self, product_url: str) -> str:
         normalized_url = product_url.strip().lower().rstrip("/")

@@ -84,6 +84,7 @@ Checklist:
 Notes:
 
 - Live URL verification showed `https://www.safcodental.com/catalog/sutures-surgicalproducts` returns 404 and `https://www.safcodental.com/catalog/sutures-surgical-products` returns 200, so the current config URL remains the correct default.
+- Algolia versus static HTTP short verification on June 4, 2026 used Dental Exam Gloves with `--limit 3`, `--request-delay 0.1`, and isolated output directories. Algolia discovery found the first three URLs in 1.562 seconds and matched the rendered-family path; static HTTP discovery found a different first three URLs in 3.875 seconds. This supports Algolia as the primary path and static HTTP as an auditable fallback.
 
 ## Phase 3: Improve Schema, Metadata, and Product Variations
 
@@ -225,6 +226,8 @@ Notes:
 
 ## Phase 9: Final Cleanup and Documentation
 
+Status: Complete
+
 Goal: Make the final submission easy to run, review, and evaluate.
 
 Known blockers before final submission:
@@ -235,32 +238,34 @@ Known blockers before final submission:
 
 Checklist:
 
-- [ ] Remove unused code and duplicated logic introduced during the improvement pass.
-- [ ] Keep naming aligned with `CONTEXT.md` terms such as Target Category, Product Record, Agentic Workflow, and Production-Minded Prototype.
-- [ ] Update README architecture overview.
-- [ ] Update agent responsibilities.
-- [ ] Update setup and execution instructions.
-- [ ] Update sample output schema.
-- [ ] Update current limitations.
-- [ ] Update failure handling.
-- [ ] Update data quality monitoring.
-- [ ] Add Algolia vs HTTP fallback trade-off section.
-- [ ] Add LLM fallback design section.
-- [ ] Add SQLite storage explanation.
-- [ ] Document stable latest output filenames and optional run-scoped/timestamped historical snapshots.
-- [ ] Add prototype-to-production roadmap.
-- [ ] Put full `/catalog/` category discovery in the production roadmap, not in the final POC implementation.
-- [ ] Ensure README explains that macOS testing is optional but the setup commands are cross-platform.
-- [ ] Add only targeted comments for non-obvious decisions, such as Algolia filters, fallback pagination stop conditions, and SQLite JSON storage.
-- [ ] Add final production roadmap review and further notes.
-- [ ] Regenerate the formal sample output for both default target categories with a practical scrape limit.
-- [ ] Confirm regenerated output includes `products.json`, `products.csv`, `catalog.sqlite`, optional `by-category/*.csv`, `data/checkpoints/url-status.json`, and `crawl_report.json`.
-- [ ] Run `--validate` after formal sample regeneration and confirm `crawl_report.json` reflects regenerated metadata rather than `extraction_method: unknown`.
-- [ ] Run final verification commands.
-- [ ] Report final changed files, commands, verification results, risks, and remaining issues.
+- [x] Remove unused code and duplicated logic introduced during the improvement pass.
+- [x] Keep naming aligned with `CONTEXT.md` terms such as Target Category, Product Record, Agentic Workflow, and Production-Minded Prototype.
+- [x] Update README architecture overview.
+- [x] Update agent responsibilities.
+- [x] Update setup and execution instructions.
+- [x] Update sample output schema.
+- [x] Update current limitations.
+- [x] Update failure handling.
+- [x] Update data quality monitoring.
+- [x] Add Algolia vs HTTP fallback trade-off section.
+- [x] Add LLM fallback design section.
+- [x] Add SQLite storage explanation.
+- [x] Document stable latest output filenames and optional run-scoped/timestamped historical snapshots.
+- [x] Add prototype-to-production roadmap.
+- [x] Put full `/catalog/` category discovery in the production roadmap, not in the final POC implementation.
+- [x] Ensure README explains that macOS testing is optional but the setup commands are cross-platform.
+- [x] Add only targeted comments for non-obvious decisions, such as Algolia filters, fallback pagination stop conditions, and SQLite JSON storage.
+- [x] Add final production roadmap review and further notes.
+- [x] Regenerate the formal sample output for both default target categories with a practical scrape limit.
+- [x] Confirm regenerated output includes `products.json`, `products.csv`, `catalog.sqlite`, optional `by-category/*.csv`, `data/checkpoints/url-status.json`, and `crawl_report.json`.
+- [x] Run `--validate` after formal sample regeneration and confirm `crawl_report.json` reflects regenerated metadata rather than `extraction_method: unknown`.
+- [x] Run final verification commands.
+- [x] Report final changed files, commands, verification results, risks, and remaining issues.
 
 Notes:
 
 - Full-site category discovery is a production extension, not a Phase 9 implementation requirement. The final submission should show how it would be done through a category registry and scheduled per-category jobs.
 - Do not rename the canonical `products.csv` with a timestamp. Keep stable latest-file paths and document optional historical copies under a run-scoped output directory.
-- Before final submission, fix the current artifact mismatch: README claims SQLite output and new schema metadata, but the existing sample output directory currently lacks `catalog.sqlite` and contains old sample records.
+- Final sample regeneration on June 4, 2026 produced 157 product records: 56 from Sutures & surgical products and 101 from Dental Exam Gloves.
+- `crawl_report.json` now reports 0 missing required fields, 0 duplicates, 0 failed URLs, 157 extracted URL statuses, and `deterministic_json_ld` for all product records.
+- A transient Windows `PermissionError` during `url-status.json` replacement was fixed with a short atomic-replace retry and covered by a focused storage test.

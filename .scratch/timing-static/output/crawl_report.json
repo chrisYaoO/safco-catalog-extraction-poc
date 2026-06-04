@@ -1,0 +1,47 @@
+{
+  "crawl_run_ids": [
+    "cb710ed5e1be40249dc95dbc6364924b"
+  ],
+  "discovery_source_distribution": {
+    "category_http_fallback": 3
+  },
+  "duplicate_count": 0,
+  "extraction_method_distribution": {
+    "deterministic_json_ld": 3
+  },
+  "failed_urls": [],
+  "fallback_discovered_url_count": 3,
+  "generated_at": "2026-06-04T16:09:40.002318+00:00",
+  "http_fallback_discovered_url_count": 3,
+  "llm_fallback_usage_count": 0,
+  "missing_field_counts": {
+    "name": 0,
+    "product_url": 0
+  },
+  "product_count_per_category": {
+    "Dental Exam Gloves": 3
+  },
+  "timing_summary": {
+    "detail_elapsed_seconds": {
+      "average": 2.323,
+      "count": 3,
+      "max": 2.359,
+      "total": 6.969
+    },
+    "detail_elapsed_seconds_by_source": {
+      "category_http_fallback": {
+        "average": 2.323,
+        "count": 3,
+        "max": 2.359,
+        "total": 6.969
+      }
+    },
+    "discovery_elapsed_seconds_by_category": {
+      "Dental Exam Gloves": 3.875
+    }
+  },
+  "total_product_count": 3,
+  "url_status_counts": {
+    "extracted": 3
+  }
+}

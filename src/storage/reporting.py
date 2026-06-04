@@ -38,7 +38,21 @@ class CrawlReporter:
                 1 for product in products if "llm" in self._extraction_method(product).lower()
             ),
             "url_status_counts": dict(sorted(Counter(self._status(row) for row in url_statuses).items())),
+            "discovery_source_distribution": dict(
+                sorted(Counter(self._discovery_source(row) for row in url_statuses).items())
+            ),
             "fallback_discovered_url_count": sum(1 for row in url_statuses if row.get("fallback_used") is True),
+            "http_fallback_discovered_url_count": sum(1 for row in url_statuses if row.get("fallback_used") is True),
+            "timing_summary": {
+                "discovery_elapsed_seconds_by_category": self._discovery_elapsed_seconds_by_category(url_statuses),
+                "detail_elapsed_seconds": self._elapsed_seconds_summary(
+                    self._numeric_values(url_statuses, "detail_elapsed_seconds")
+                ),
+                "detail_elapsed_seconds_by_source": {
+                    source: self._elapsed_seconds_summary(values)
+                    for source, values in sorted(self._detail_elapsed_seconds_by_source(url_statuses).items())
+                },
+            },
         }
 
     def write_report(self, output_dir: Path) -> tuple[Path, dict[str, Any]]:
@@ -105,3 +119,40 @@ class CrawlReporter:
     def _status(self, row: dict[str, Any]) -> str:
         value = row.get("status")
         return value if isinstance(value, str) and value else "unknown"
+
+    def _discovery_source(self, row: dict[str, Any]) -> str:
+        value = row.get("discovery_source")
+        return value if isinstance(value, str) and value else "unknown"
+
+    def _discovery_elapsed_seconds_by_category(self, url_statuses: list[dict[str, Any]]) -> dict[str, float]:
+        values: dict[str, float] = {}
+        for row in url_statuses:
+            category = row.get("source_category")
+            elapsed = row.get("discovery_elapsed_seconds")
+            if not isinstance(category, str) or not category or not isinstance(elapsed, (int, float)):
+                continue
+            values[category] = max(float(elapsed), values.get(category, 0.0))
+        return dict(sorted((category, round(seconds, 3)) for category, seconds in values.items()))
+
+    def _detail_elapsed_seconds_by_source(self, url_statuses: list[dict[str, Any]]) -> dict[str, list[float]]:
+        values: dict[str, list[float]] = {}
+        for row in url_statuses:
+            elapsed = row.get("detail_elapsed_seconds")
+            if not isinstance(elapsed, (int, float)):
+                continue
+            values.setdefault(self._discovery_source(row), []).append(float(elapsed))
+        return values
+
+    def _numeric_values(self, rows: list[dict[str, Any]], key: str) -> list[float]:
+        return [float(value) for row in rows if isinstance((value := row.get(key)), (int, float))]
+
+    def _elapsed_seconds_summary(self, values: list[float]) -> dict[str, float | int | None]:
+        if not values:
+            return {"count": 0, "total": 0.0, "average": None, "max": None}
+        total = sum(values)
+        return {
+            "count": len(values),
+            "total": round(total, 3),
+            "average": round(total / len(values), 3),
+            "max": round(max(values), 3),
+        }

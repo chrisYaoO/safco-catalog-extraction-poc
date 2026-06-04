@@ -16,7 +16,15 @@ logs/*
 !logs/.gitkeep
 data/output/*
 !data/output/.gitkeep
-data/checkpoints/
+!data/output/products.json
+!data/output/products.csv
+!data/output/catalog.sqlite
+!data/output/crawl_report.json
+!data/output/by-category/
+!data/output/by-category/*.csv
+data/checkpoints/*
+!data/checkpoints/
+!data/checkpoints/url-status.json
 
 # Local configuration and secrets
 .env

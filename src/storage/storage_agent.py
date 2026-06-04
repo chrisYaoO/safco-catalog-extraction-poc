@@ -3,8 +3,10 @@ from __future__ import annotations
 import csv
 import json
 import re
+import shutil
 import sqlite3
 import tempfile
+import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Callable
@@ -135,9 +137,33 @@ class StorageAgent:
     def outputs_exist(self, output_dir: Path) -> bool:
         return (output_dir / "products.json").exists() or (output_dir / "products.csv").exists()
 
+    def clean_run_artifacts(self, output_dir: Path) -> tuple[Path, ...]:
+        removed: list[Path] = []
+        artifact_paths = (
+            output_dir / "products.json",
+            output_dir / "products.csv",
+            output_dir / "catalog.sqlite",
+            output_dir / "crawl_report.json",
+            output_dir.parent / "checkpoints" / "products-checkpoint.json",
+            output_dir.parent / "checkpoints" / "url-status.json",
+        )
+        for path in artifact_paths:
+            if path.exists():
+                path.unlink()
+                removed.append(path)
+
+        category_dir = output_dir / "by-category"
+        if category_dir.exists():
+            shutil.rmtree(category_dir)
+            removed.append(category_dir)
+        return tuple(removed)
+
     def _csv_row(self, product: ProductRecord) -> dict[str, str | int | None]:
         row = asdict(product)
         for key, value in row.items():
+            if key == "variants" and isinstance(value, (tuple, list)):
+                row[key] = json.dumps(list(value), ensure_ascii=False)
+                continue
             if isinstance(value, (tuple, list)):
                 row[key] = " | ".join(str(item) for item in value)
         return row
@@ -173,6 +199,8 @@ class StorageAgent:
 
     def _sqlite_row(self, product: ProductRecord) -> tuple[object, ...]:
         row = asdict(product)
+        # Keep the POC schema compact: repeated fields stay queryable as JSON text
+        # without introducing child tables for every list-like product attribute.
         for key in ("category_hierarchy", "specifications", "image_urls", "alternative_products", "variants"):
             row[key] = json.dumps(row.get(key) or [], ensure_ascii=False)
         return tuple(row.get(column) for column in self.SQLITE_COLUMNS)
@@ -189,11 +217,21 @@ class StorageAgent:
                 writer(temp_path)
                 temp_paths.append((temp_path, output_path))
             for temp_path, output_path in temp_paths:
-                temp_path.replace(output_path)
+                self._replace_with_retry(temp_path, output_path)
         except Exception:
             for temp_path, _ in temp_paths:
                 temp_path.unlink(missing_ok=True)
             raise
+
+    def _replace_with_retry(self, temp_path: Path, output_path: Path) -> None:
+        for attempt in range(1, 6):
+            try:
+                temp_path.replace(output_path)
+                return
+            except PermissionError:
+                if attempt == 5:
+                    raise
+                time.sleep(0.1 * attempt)
 
     def _temporary_path(self, output_path: Path) -> Path:
         handle = tempfile.NamedTemporaryFile(

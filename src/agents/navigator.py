@@ -22,10 +22,17 @@ class NavigatorAgent:
         page: FetchedPage,
         limit: int,
         fallback_max_pages: int = 25,
+        discovery_mode: str = "auto",
     ) -> CategoryNavigationResult:
-        ordered_urls = self._discover_algolia_product_urls(category=category, html=page.html)
-        source = "algolia_category_products"
-        if not ordered_urls:
+        if discovery_mode not in {"auto", "algolia", "static-http"}:
+            raise ValueError(f"unsupported discovery mode: {discovery_mode}")
+
+        ordered_urls: list[str] = []
+        source = "category_http_fallback"
+        if discovery_mode in {"auto", "algolia"}:
+            ordered_urls = self._discover_algolia_product_urls(category=category, html=page.html)
+            source = "algolia_category_products"
+        if not ordered_urls and discovery_mode in {"auto", "static-http"}:
             ordered_urls = self._discover_http_fallback_product_urls(
                 category=category,
                 first_page=page,
@@ -67,6 +74,7 @@ class NavigatorAgent:
             "query": "",
             "hitsPerPage": 100,
             "facetFilters": [
+                # Safco's rendered category grid is grouped by this public Algolia facet.
                 f"categories.level1:Dental Supplies /// {category.name}",
                 "type_id:grouped",
             ],
@@ -163,6 +171,8 @@ class NavigatorAgent:
 
             page_urls = self._discover_static_product_urls(fallback_page.html)
             signature = tuple(page_urls)
+            # Stop when pagination repeats or stops adding products; Magento pages can
+            # return template-heavy HTML instead of a clear terminal pager marker.
             if not page_urls or signature in seen_signatures:
                 break
             seen_signatures.add(signature)

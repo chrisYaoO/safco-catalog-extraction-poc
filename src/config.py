@@ -23,8 +23,10 @@ class ScraperConfig:
     write_category_csv_exports: bool
     write_sqlite_output: bool
     request_delay_seconds: float
+    request_timeout_seconds: float
     max_retries: int
     user_agent: str
+    discovery_mode: str = "auto"
 
 
 DEFAULT_CONFIG = ScraperConfig(
@@ -44,7 +46,9 @@ DEFAULT_CONFIG = ScraperConfig(
     fallback_max_pages_per_category=25,
     write_category_csv_exports=True,
     write_sqlite_output=True,
-    request_delay_seconds=1.5,
+    request_delay_seconds=0.3,
+    request_timeout_seconds=10.0,
     max_retries=3,
     user_agent="SafcoCatalogExtractionPOC/0.1",
+    discovery_mode="auto",
 )

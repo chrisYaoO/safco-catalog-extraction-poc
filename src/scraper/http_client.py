@@ -21,7 +21,7 @@ class HttpClient:
         last_error: requests.RequestException | None = None
         for attempt in range(1, self._config.max_retries + 1):
             try:
-                response = self._session.get(url, timeout=30)
+                response = self._session.get(url, timeout=self._config.request_timeout_seconds)
                 response.raise_for_status()
                 time.sleep(self._config.request_delay_seconds)
                 return FetchedPage(
@@ -55,7 +55,12 @@ class HttpClient:
         last_error: Exception | None = None
         for attempt in range(1, self._config.max_retries + 1):
             try:
-                response = self._session.post(url, headers=headers, json=payload, timeout=30)
+                response = self._session.post(
+                    url,
+                    headers=headers,
+                    json=payload,
+                    timeout=self._config.request_timeout_seconds,
+                )
                 response.raise_for_status()
                 body = response.json()
                 time.sleep(self._config.request_delay_seconds)

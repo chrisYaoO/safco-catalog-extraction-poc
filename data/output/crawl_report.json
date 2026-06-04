@@ -1,0 +1,49 @@
+{
+  "crawl_run_ids": [
+    "8213af065c90427e89b718615b7833a1"
+  ],
+  "discovery_source_distribution": {
+    "algolia_category_products": 157
+  },
+  "duplicate_count": 0,
+  "extraction_method_distribution": {
+    "deterministic_json_ld": 157
+  },
+  "failed_urls": [],
+  "fallback_discovered_url_count": 0,
+  "generated_at": "2026-06-04T16:29:26.518215+00:00",
+  "http_fallback_discovered_url_count": 0,
+  "llm_fallback_usage_count": 0,
+  "missing_field_counts": {
+    "name": 0,
+    "product_url": 0
+  },
+  "product_count_per_category": {
+    "Dental Exam Gloves": 101,
+    "Sutures & surgical products": 56
+  },
+  "timing_summary": {
+    "detail_elapsed_seconds": {
+      "average": 3.886,
+      "count": 157,
+      "max": 6.297,
+      "total": 610.137
+    },
+    "detail_elapsed_seconds_by_source": {
+      "algolia_category_products": {
+        "average": 3.886,
+        "count": 157,
+        "max": 6.297,
+        "total": 610.137
+      }
+    },
+    "discovery_elapsed_seconds_by_category": {
+      "Dental Exam Gloves": 4.594,
+      "Sutures & surgical products": 2.781
+    }
+  },
+  "total_product_count": 157,
+  "url_status_counts": {
+    "extracted": 157
+  }
+}

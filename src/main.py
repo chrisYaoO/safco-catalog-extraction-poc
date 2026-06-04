@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import time
 from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -8,6 +9,7 @@ from urllib.parse import urlsplit
 from src.config import DEFAULT_CONFIG, TargetCategory
 from src.scraper.runner import ScrapeRunner
 from src.storage.reporting import CrawlReporter
+from src.storage.storage_agent import StorageAgent
 
 
 def _category_name_from_url(url: str) -> str:
@@ -43,6 +45,26 @@ def _load_category_file(path: Path) -> tuple[TargetCategory, ...]:
     return tuple(categories)
 
 
+def _print_report_summary(report: dict, report_path: Path, elapsed_seconds: float | None = None) -> None:
+    print("Crawl report")
+    print(f"Total products: {report['total_product_count']}")
+    print(f"Products per category: {report['product_count_per_category']}")
+    print(f"Missing fields: {report['missing_field_counts']}")
+    print(f"Duplicate count: {report['duplicate_count']}")
+    print(f"Failed URLs: {len(report['failed_urls'])}")
+    print(f"Extraction methods: {report['extraction_method_distribution']}")
+    print(f"Discovery sources: {report['discovery_source_distribution']}")
+    print(f"HTTP fallback discovered URLs: {report['http_fallback_discovered_url_count']}")
+    timing = report.get("timing_summary") or {}
+    print(f"Discovery elapsed seconds by category: {timing.get('discovery_elapsed_seconds_by_category', {})}")
+    print(f"Detail elapsed seconds: {timing.get('detail_elapsed_seconds', {})}")
+    print(f"Detail elapsed seconds by source: {timing.get('detail_elapsed_seconds_by_source', {})}")
+    print(f"LLM fallback usage count: {report['llm_fallback_usage_count']}")
+    if elapsed_seconds is not None:
+        print(f"Elapsed seconds: {elapsed_seconds:.2f}")
+    print(f"Crawl report written: {report_path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Safco catalog extraction prototype")
     parser.add_argument(
@@ -63,10 +85,28 @@ def main() -> None:
         help="Delay in seconds between successful HTTP requests.",
     )
     parser.add_argument(
+        "--request-timeout",
+        type=float,
+        default=DEFAULT_CONFIG.request_timeout_seconds,
+        help="Timeout in seconds for each HTTP request attempt.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=DEFAULT_CONFIG.output_dir,
+        help="Directory for products, CSV, SQLite, reports, and sibling checkpoint files.",
+    )
+    parser.add_argument(
         "--fallback-max-pages",
         type=int,
         default=DEFAULT_CONFIG.fallback_max_pages_per_category,
         help="Maximum category pages to scan with HTTP fallback pagination when Algolia discovery is unavailable.",
+    )
+    parser.add_argument(
+        "--discovery-mode",
+        choices=("auto", "algolia", "static-http"),
+        default=DEFAULT_CONFIG.discovery_mode,
+        help="Product URL discovery strategy. auto uses Algolia first, then static HTTP fallback.",
     )
     parser.add_argument(
         "--category-url",
@@ -84,13 +124,24 @@ def main() -> None:
         action="store_true",
         help="Validate existing output files, print data quality counts, and write crawl_report.json.",
     )
+    parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help="Delete existing output and checkpoint artifacts before a live crawl.",
+    )
     args = parser.parse_args()
     if args.limit < 1:
         parser.error("--limit must be at least 1")
     if args.request_delay < 0:
         parser.error("--request-delay must be non-negative")
+    if args.request_timeout <= 0:
+        parser.error("--request-timeout must be positive")
     if args.fallback_max_pages < 1:
         parser.error("--fallback-max-pages must be at least 1")
+    if args.fresh and not args.live:
+        parser.error("--fresh requires --live")
+    if args.fresh and args.validate:
+        parser.error("--fresh cannot be combined with --validate")
 
     custom_categories: list[TargetCategory] = []
     for category_url in args.category_url:
@@ -109,13 +160,17 @@ def main() -> None:
     config = replace(
         DEFAULT_CONFIG,
         target_categories=tuple(custom_categories) if custom_categories else DEFAULT_CONFIG.target_categories,
+        output_dir=args.output_dir,
         default_scrape_limit_per_category=args.limit,
         fallback_max_pages_per_category=args.fallback_max_pages,
         request_delay_seconds=args.request_delay,
+        request_timeout_seconds=args.request_timeout,
+        discovery_mode=args.discovery_mode,
     )
     print("Safco Catalog Extraction POC")
     print(f"Output directory: {config.output_dir}")
     print(f"Default scrape limit per category: {config.default_scrape_limit_per_category}")
+    print(f"Discovery mode: {config.discovery_mode}")
     print("Target categories:")
     for category in config.target_categories:
         print(f"- {category.name}: {category.url}")
@@ -123,19 +178,19 @@ def main() -> None:
     if args.validate:
         reporter = CrawlReporter()
         report_path, report = reporter.write_report(config.output_dir)
-        print("Validation report")
-        print(f"Total products: {report['total_product_count']}")
-        print(f"Products per category: {report['product_count_per_category']}")
-        print(f"Missing fields: {report['missing_field_counts']}")
-        print(f"Duplicate count: {report['duplicate_count']}")
-        print(f"Failed URLs: {len(report['failed_urls'])}")
-        print(f"Extraction methods: {report['extraction_method_distribution']}")
-        print(f"LLM fallback usage count: {report['llm_fallback_usage_count']}")
-        print(f"Crawl report written: {report_path}")
+        _print_report_summary(report, report_path)
         return
 
-    runner = ScrapeRunner(config)
+    if args.fresh:
+        removed_paths = StorageAgent().clean_run_artifacts(config.output_dir)
+        print(f"Fresh run cleanup removed {len(removed_paths)} artifact paths")
+        for path in removed_paths:
+            print(f"- {path}")
+
+    runner = ScrapeRunner(config, progress=print if args.live else None)
+    started_at = time.monotonic()
     result = runner.run(dry_run=not args.live)
+    elapsed_seconds = time.monotonic() - started_at
     print(f"Mode: {'live' if args.live else 'dry-run'}")
     print(f"Valid products: {result.validation.valid_count}")
     print(f"Duplicates skipped: {result.validation.duplicate_count}")
@@ -143,6 +198,10 @@ def main() -> None:
         print(f"JSON output written: {result.output_path}")
     if result.csv_output_path:
         print(f"CSV output written: {result.csv_output_path}")
+    if args.live and result.output_path:
+        reporter = CrawlReporter()
+        report_path, report = reporter.write_report(config.output_dir)
+        _print_report_summary(report, report_path, elapsed_seconds=elapsed_seconds)
 
 
 if __name__ == "__main__":
