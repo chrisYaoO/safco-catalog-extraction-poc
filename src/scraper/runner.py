@@ -26,7 +26,7 @@ class ScrapeRunner:
         self._config = config
         self._logger = logger or RunLogger(config.log_dir)
         self._http_client = http_client or HttpClient(config, self._logger)
-        self._navigator = navigator or NavigatorAgent()
+        self._navigator = navigator or NavigatorAgent(self._http_client)
         self._classifier = classifier or PageClassifierAgent()
         self._extractor = extractor or ExtractorAgent()
         self._validator = validator or ValidatorDeduplicatorAgent()
@@ -34,6 +34,7 @@ class ScrapeRunner:
 
     def run(self, dry_run: bool = True) -> ScrapeResult:
         products: list[ProductRecord] = []
+        had_partial_failure = False
 
         if dry_run:
             self._logger.info("dry_run_started")
@@ -54,9 +55,11 @@ class ScrapeRunner:
             try:
                 category_page = self._http_client.fetch(category.url)
             except Exception as error:
+                had_partial_failure = True
                 self._logger.warning("category_fetch_skipped", category=category.name, url=category.url, error=str(error))
                 continue
             if self._classifier.classify(category_page) != PageType.CATEGORY:
+                had_partial_failure = True
                 self._logger.warning("category_classification_skipped", category=category.name, url=category.url)
                 continue
 
@@ -64,6 +67,7 @@ class ScrapeRunner:
                 category=category,
                 page=category_page,
                 limit=self._config.default_scrape_limit_per_category,
+                fallback_max_pages=self._config.fallback_max_pages_per_category,
             )
             self._logger.info("product_links_discovered", category=category.name, count=len(navigation.product_links))
 
@@ -75,9 +79,11 @@ class ScrapeRunner:
                 try:
                     product_page = self._http_client.fetch(link.url)
                 except Exception as error:
+                    had_partial_failure = True
                     self._logger.warning("product_fetch_skipped", url=link.url, category=category.name, error=str(error))
                     continue
                 if self._classifier.classify(product_page) != PageType.PRODUCT:
+                    had_partial_failure = True
                     self._logger.warning("product_classification_skipped", url=link.url, category=category.name)
                     continue
                 product = self._extractor.extract_product(
@@ -90,16 +96,28 @@ class ScrapeRunner:
                     products_by_url[product.product_url] = product
                     self._storage.write_checkpoint(list(products_by_url.values()), self._config.output_dir)
                     self._logger.info("product_extracted", url=product.product_url, name=product.name)
+                else:
+                    had_partial_failure = True
+                    self._logger.warning("product_extraction_skipped", url=link.url, category=category.name)
 
         valid_products, validation = self._validator.validate_and_deduplicate(products)
-        output_path = self._storage.write_json(valid_products, self._config.output_dir)
-        csv_output_path = self._storage.write_csv(valid_products, self._config.output_dir)
+        output_path = None
+        csv_output_path = None
+        if had_partial_failure and self._storage.outputs_exist(self._config.output_dir):
+            self._logger.warning(
+                "output_write_skipped_due_to_partial_run",
+                valid_count=validation.valid_count,
+                existing_output_dir=str(self._config.output_dir),
+            )
+        else:
+            output_path, csv_output_path = self._storage.write_outputs(valid_products, self._config.output_dir)
         self._storage.write_checkpoint(list(products_by_url.values()), self._config.output_dir)
         self._logger.info(
             "run_completed",
             valid_count=validation.valid_count,
             duplicate_count=validation.duplicate_count,
             skipped_count=validation.skipped_count,
+            partial_failure=had_partial_failure,
             json_output=str(output_path),
             csv_output=str(csv_output_path),
         )

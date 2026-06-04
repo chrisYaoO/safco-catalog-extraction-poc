@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from typing import Any
 
 import requests
 
@@ -38,6 +39,37 @@ class HttpClient:
                         attempt=attempt,
                         max_retries=self._config.max_retries,
                         error=str(error),
+                    )
+                if attempt < self._config.max_retries:
+                    time.sleep(self._backoff_seconds(attempt))
+        assert last_error is not None
+        raise last_error
+
+    def post_json(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str] | None = None,
+        log_fields: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        last_error: Exception | None = None
+        for attempt in range(1, self._config.max_retries + 1):
+            try:
+                response = self._session.post(url, headers=headers, json=payload, timeout=30)
+                response.raise_for_status()
+                body = response.json()
+                time.sleep(self._config.request_delay_seconds)
+                return body if isinstance(body, dict) else {}
+            except (requests.RequestException, ValueError) as error:
+                last_error = error
+                if self._logger:
+                    self._logger.warning(
+                        "post_json_failed",
+                        url=url,
+                        attempt=attempt,
+                        max_retries=self._config.max_retries,
+                        error=str(error),
+                        **(log_fields or {}),
                     )
                 if attempt < self._config.max_retries:
                     time.sleep(self._backoff_seconds(attempt))

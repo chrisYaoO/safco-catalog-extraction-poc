@@ -1,223 +1,201 @@
 # Implementation Checklist
 
-This checklist is the execution guide for the Safco Catalog Extraction POC. Before starting code for any phase, expand that phase into a concrete task checklist based on the assignment PDF, `CONTEXT.md`, and the phase-specific requirements below.
+This checklist is the execution guide for the Safco Catalog Extraction POC improvement pass. It is based on the assignment PDF, the current README, `CONTEXT.md`, `docs/site-exploration.md`, and the existing source code.
 
 ## Execution Rules
 
-- Do not start a coding phase until its phase checklist is written.
-- Keep each checklist item implementable, testable, or documentable.
-- After each major phase, stop and report:
-  - files created or changed
-  - what was implemented
-  - how to run or test the phase
-  - blockers or assumptions
-  - whether the current state is ready to commit
-- Wait for confirmation before creating the phase commit.
-- Do not push to GitHub without explicit confirmation.
-- Prefer a working prototype slice over broad abstraction.
-- Use configurable scrape limits for polite, repeatable sample runs.
+- Do not start implementation until Phase 0 is confirmed.
+- After each implementation phase, stop and report:
+  - what changed
+  - files changed
+  - commands run
+  - test or verification results
+  - risks or remaining issues
+- Wait for confirmation before moving to the next phase.
+- Keep the project a practical working POC. Avoid heavy infrastructure unless it clearly improves reliability, reviewability, or assignment fit.
+- Preserve the two assignment target categories as defaults.
+- Keep CSV and JSON as the reviewer-friendly canonical outputs unless explicitly changed.
 
-## Phase 1: Project Setup and Repo Structure
+## Current Repo Baseline
 
-Status: Complete
+- The project is already a runnable Python agentic workflow with navigator, classifier, extractor, validator/deduplicator, storage, HTTP client, runner, structured logging, checkpointing, README, and sample JSON/CSV output.
+- Algolia category discovery is routed through the shared `HttpClient` retry/logging path.
+- Static category fallback pages through `?page=` when Algolia discovery is unavailable.
+- Output writing uses temporary files and atomic replacement for `products.json`, `products.csv`, and checkpoint files.
+- Product schema does not yet include `scraped_at`, `crawl_run_id`, `source_category_url`, `extraction_method`, or `variants`.
+- SQLite output, URL-level checkpoint status, validator/report command, tests, custom category URLs, category files, and gated LLM fallback are not yet implemented.
 
-Phase checklist:
-
-- [x] Initialize a local Git repository if one does not already exist.
-- [x] Create the repository layout: `src/`, `src/agents/`, `src/scraper/`, `src/storage/`, `src/utils/`, `data/output/`, `logs/`, and `docs/`.
-- [x] Use `requirements.txt` for dependencies because it is simple and sufficient for a 24-hour Python take-home.
-- [x] Add a lightweight CLI entrypoint at `src/main.py`.
-- [x] Add a config module with target category URLs, output path, log path, default scrape limit, request delay, retry count, and user agent.
-- [x] Add package `__init__.py` files so modules import cleanly.
-- [x] Add README skeleton sections aligned with the PDF deliverables.
-- [x] Add `.gitignore` for Python caches, virtualenvs, logs, generated checkpoints, and non-sample output churn.
-- [x] Verify the placeholder CLI runs from the command line.
-
-Expected output:
-
-- Clean Python project structure.
-- Dependency file.
-- README skeleton.
-- Config module.
-- `.gitignore`.
-- Basic command-line runnable placeholder.
-
-## Phase 2: Site Exploration and Scraping Strategy
+## Phase 0: Inspect and Plan
 
 Status: Complete
 
-Phase checklist:
+Checklist:
 
-- [x] Make one polite static HTML request for each target category.
-- [x] Record status code, final URL, response size, title, and obvious page markers.
-- [x] Check whether product names, product links, prices, pagination, or JavaScript app markers appear in static HTML.
-- [x] Look for embedded JSON, API endpoints, or scripts that may load product data.
-- [x] Decide whether Phase 3 should use `requests + BeautifulSoup`, Playwright, or a hybrid approach.
-- [x] Document category/listing/product/detail page classification markers.
-- [x] Document assumptions, limitations, and polite scraping constraints in `docs/site-exploration.md`.
-- [x] Update README limitations/approach summary with the Phase 2 decision.
+- [x] Read the assignment PDF.
+- [x] Read the existing README.
+- [x] Read `CONTEXT.md`.
+- [x] Read existing docs, including `docs/site-exploration.md` and this checklist.
+- [x] Inspect the current source layout and agent responsibilities.
+- [x] Identify concrete gaps between the assignment, README claims, pasted plan, and implementation.
+- [x] Get user confirmation before starting Phase 1 implementation.
 
-Expected output:
+Notes:
 
-- Site exploration notes.
-- Scraping strategy decision.
-- Initial selectors or network targets if available.
+- The assignment PDF says the sutures target URL as `https://www.safcodental.com/catalog/sutures-surgicalproducts`; the current project uses `https://www.safcodental.com/catalog/sutures-surgical-products`. Phase 2 should verify the live canonical URL and preserve whichever URL actually resolves correctly.
+- No implementation code was changed in Phase 0.
 
-## Phase 3: Core Agent Architecture
+## Phase 1: Fix Reliability and Prevent Data Loss
 
 Status: Complete
 
-Phase checklist:
+Goal: A failed fetch or partial run must not destroy the last valid outputs.
 
-- [x] Define shared data models for fetched pages, navigation results, extracted product records, validation summaries, and scrape results.
-- [x] Define agent interfaces and data flow: config -> runner -> navigator/classifier/extractor/validator/storage.
-- [x] Ensure navigation preserves category/list display order and does not assume JSON-LD product traversal order is the current first-product order.
-- [x] Implement `NavigatorAgent` with ordered product URL discovery placeholders backed by static HTML parsing.
-- [x] Implement `PageClassifierAgent` using URL and structured-data markers from Phase 2.
-- [x] Implement `ExtractorAgent` with a minimal JSON-LD extraction path to prove architecture wiring, leaving full field extraction to Phase 4.
-- [x] Implement `ValidatorDeduplicatorAgent` with required URL/name checks and URL/SKU deduplication.
-- [x] Implement `StorageAgent` with JSON output writing to prove the storage boundary.
-- [x] Implement `ScrapeRunner` orchestration with category iteration, scrape limit enforcement, and summary output.
-- [x] Keep LLM usage optional and out of the default path because static extraction is currently sufficient.
-- [x] Update `src/main.py` to run the architecture path.
-- [x] Update README architecture notes for the implemented components.
-- [x] Verify the CLI runs without network by default or with a dry-run-safe path.
+Checklist:
 
-Expected output:
+- [x] Add atomic file writes for JSON, CSV, checkpoint, and future report files: write to a temporary file in the destination directory, then replace on success.
+- [x] Ensure an exception during a run cannot truncate existing `products.json` or `products.csv`.
+- [x] Route Algolia requests through the shared retry/logging behavior, either by extending `HttpClient` with JSON POST support or by introducing a small HTTP request method that preserves the existing retry contract.
+- [x] Log Algolia fetch failures with category, page number, attempt, and reason.
+- [x] Keep category and product fetch failures non-fatal where practical so one failed URL does not crash the entire pipeline.
+- [x] Add focused verification for safe writes and fetch failure behavior.
+- [x] Run a small dry run and a small live run if network access is available.
 
-- Agent-based structure, not a monolithic script.
-- Clear responsibility boundaries.
-- Runnable orchestration path.
+## Phase 2: Improve Crawling Strategy and HTTP Fallback
 
-## Phase 4: Product Extraction
+Status: Complete
 
-Status: Completed
+Goal: Keep Algolia as the fast path, but make fallback crawling meaningful when Algolia is unavailable or drifts.
 
-Phase checklist:
+Checklist:
 
-- [x] Re-inspect category listing order and identify a source closer to the current rendered listing than raw JSON-LD `Product` traversal.
-- [x] Update `NavigatorAgent` so product link order is sourced from visible/listing markup when available, with JSON-LD only as fallback.
-- [x] Define extraction fields and nullable behavior.
-- [x] Extract product name.
-- [x] Extract brand or manufacturer.
-- [x] Extract SKU, item number, or product code.
-- [x] Extract category hierarchy.
-- [x] Extract product URL.
-- [x] Extract price if publicly visible.
-- [x] Extract unit or pack size if available.
-- [x] Extract availability or stock indicator if available.
-- [x] Extract description.
-- [x] Extract specifications or attributes.
-- [x] Extract image URLs.
-- [x] Extract alternative products if available.
-- [x] Validate extraction on both required categories with a small live run.
-- [x] Document remaining unavailable fields and ordering limitations.
+- [x] Preserve Algolia discovery as the primary category discovery path when it succeeds.
+- [x] Verify the canonical sutures category URL from the assignment PDF versus the current README/config URL.
+- [x] Implement HTTP fallback pagination using `?page=` category listing pages.
+- [x] Collect product URLs across fallback pages, deduplicate them, and preserve discovered order.
+- [x] Define a practical stop condition for pagination, such as no new product URLs, repeated page content, 404/empty page, or a configurable max page count.
+- [x] Preserve the two assignment target categories as defaults.
+- [x] Add CLI support for custom category URLs.
+- [x] Add optional CLI support for reading multiple category URLs from a category file.
+- [x] Keep CLI/category parsing simple and documented.
+- [x] Verify fallback behavior with a focused test or fake-page fixture if live fallback is hard to force.
 
-Expected output:
+Notes:
 
-- Product records from Sutures & surgical products.
-- Product records from Dental Exam Gloves.
-- Clear handling of unavailable fields.
+- Live URL verification showed `https://www.safcodental.com/catalog/sutures-surgicalproducts` returns 404 and `https://www.safcodental.com/catalog/sutures-surgical-products` returns 200, so the current config URL remains the correct default.
 
-## Phase 5: Structured Output and Schema
+## Phase 3: Improve Schema, Metadata, and Product Variations
 
-Status: Completed
+Goal: Make output records more auditable without making category-specific files the primary data model.
 
-Phase checklist:
+Checklist:
 
-- [x] Define normalized product schema.
-- [x] Generate stable product identifiers.
-- [x] Save JSON output.
-- [x] Save CSV output.
-- [x] Deduplicate by product URL and/or SKU.
-- [x] Include sample output under `data/output/`.
-- [x] Document schema in README.
+- [ ] Extend `ProductRecord` with `scraped_at`, `crawl_run_id`, `source_category_url`, `extraction_method`, and `variants`.
+- [ ] Ensure every run has one stable `crawl_run_id` propagated through extraction, storage, logging, and reports.
+- [ ] Populate `scraped_at` at extraction or accepted-record time using UTC ISO-8601.
+- [ ] Populate `source_category_url` from the discovery category.
+- [ ] Populate `extraction_method` with values such as deterministic JSON-LD, deterministic HTML, Algolia discovery, HTTP fallback, or LLM fallback as appropriate.
+- [ ] Add best-effort variation/item extraction from visible static data or embedded scripts without heavy browser automation.
+- [ ] Keep one canonical `products.csv`.
+- [ ] Keep one canonical `products.json`.
+- [ ] Add optional category-specific CSV exports for reviewer convenience only.
+- [ ] Update README schema documentation.
 
-Expected output:
+## Phase 4: Add SQLite Storage
 
-- JSON and CSV sample output.
-- Schema documentation.
-- Deduplicated records from both categories.
+Goal: Demonstrate production-minded structured persistence while keeping CSV/JSON reviewer-friendly.
 
-## Phase 6: Reliability and Production-Minded Features
+Checklist:
 
-Status: Completed
+- [ ] Add lightweight SQLite output, for example `data/output/catalog.sqlite`.
+- [ ] Create a simple `products` table aligned with the normalized product schema.
+- [ ] Store repeated fields as JSON text unless a normalized child table is clearly worth the complexity.
+- [ ] Add an upsert keyed by a stable unique constraint, likely `product_id` or normalized `product_url`.
+- [ ] Keep JSON and CSV writes unchanged as primary visible outputs.
+- [ ] Add a focused storage verification for insert/update/idempotency.
+- [ ] Document SQLite purpose and limitations in README.
 
-Phase checklist:
+## Phase 5: Add Gated LLM Fallback
 
-- [x] Implement rate limiting.
-- [x] Implement retries with backoff.
-- [x] Implement error handling.
-- [x] Implement structured logging.
-- [x] Implement checkpointing or resumability.
-- [x] Implement config-driven execution.
-- [x] Document idempotency approach.
-- [x] Document secrets management approach.
-- [x] Document deployment path.
-- [x] Document full-site scaling path.
-- [x] Document data quality monitoring path.
+Goal: Use LLMs only as controlled recovery for irregular pages or deterministic extraction failures.
 
-Expected output:
+Checklist:
 
-- Working reliability controls for the prototype.
-- Documented production-hardening path.
+- [ ] Add configuration for enabling LLM fallback; keep it disabled by default if no credentials are present.
+- [ ] Define deterministic failure conditions that can trigger fallback, such as missing required fields, irregular page classification, or selector drift.
+- [ ] Validate LLM output against the same schema before storage.
+- [ ] Preserve reliable deterministic fields and only fill gaps with LLM output unless explicitly safer.
+- [ ] Log fallback attempted, fallback succeeded, fallback failed, and fallback skipped.
+- [ ] Track fallback usage in `extraction_method` or a related field.
+- [ ] Keep provider integration small and replaceable.
+- [ ] Document cost, latency, reliability, and monitoring trade-offs.
 
-## Phase 7: README and Documentation
+## Phase 6: Improve Checkpointing, Deduplication, and Resumability
 
-Status: Completed
+Goal: Make reruns resumable and idempotent at the URL level, not just at the product-record level.
 
-Phase checklist:
+Checklist:
 
-- [x] Write architecture overview.
-- [x] Explain why the approach was chosen.
-- [x] Document agent responsibilities.
-- [x] Add setup instructions.
-- [x] Add execution instructions and example commands.
-- [x] Document output schema.
-- [x] Document limitations.
-- [x] Document failure handling.
-- [x] Document scaling to full-site crawling.
-- [x] Document data quality monitoring.
-- [x] Document ethical and polite scraping notes.
+- [ ] Add or update a URL status checkpoint file such as `data/checkpoints/url-status.json`.
+- [ ] Track URL status: pending, fetched, extracted, failed, skipped, and fallback_used.
+- [ ] Track failure reason and retry count where practical.
+- [ ] Load URL status at run start and avoid unnecessary refetching of completed records.
+- [ ] Keep deduplication by SKU or product URL, but verify it still works with the extended schema.
+- [ ] Ensure JSON, CSV, and SQLite outputs remain idempotent across reruns.
+- [ ] Ensure checkpoint writes are atomic.
+- [ ] Add focused checkpoint load/save verification.
 
-Expected output:
+## Phase 7: Add Validation Command and Crawl Report
 
-- Professional README suitable for take-home submission.
-- Supporting docs where useful.
+Goal: Give reviewers a fast way to inspect output health.
 
-## Phase 8: Testing and Validation
+Checklist:
 
-Status: Not started
+- [ ] Add a validation command or script.
+- [ ] Print total product count.
+- [ ] Print product count per category.
+- [ ] Print missing field counts.
+- [ ] Print duplicate count.
+- [ ] Include failed URLs from URL status when available.
+- [ ] Include extraction method distribution.
+- [ ] Include LLM fallback usage count.
+- [ ] Write `data/output/crawl_report.json`.
+- [ ] Include timestamp and/or crawl run ID in the report.
+- [ ] Add focused tests if feasible.
 
-Phase checklist to write before coding:
+## Phase 8: Focused Tests and Clean Environment Verification
 
-- Add validation command.
-- Print total product count.
-- Print product count per category.
-- Print missing field counts.
-- Print duplicate count.
-- Add focused tests if feasible.
-- Verify the project runs from a clean environment.
+Goal: Add just enough tests and setup verification to support the production-minded claims.
 
-Expected output:
+Checklist:
 
-- Validation script or command.
-- Basic confidence that output is structured and deduplicated.
+- [ ] Add minimal pytest dependency only if tests are added.
+- [ ] Test validator and deduplicator behavior.
+- [ ] Test JSON, CSV, and SQLite storage behavior.
+- [ ] Test checkpoint load/save behavior.
+- [ ] Test HTTP fallback pagination with fake pages or fixtures.
+- [ ] Verify setup commands from README.
+- [ ] Verify the project can regenerate sample output.
+- [ ] Keep tests focused on contracts rather than brittle live website content.
 
-## Phase 9: GitHub Commit Workflow
+## Phase 9: Final Cleanup and Documentation
 
-Status: Not started
+Goal: Make the final submission easy to run, review, and evaluate.
 
-Phase checklist to write before coding:
+Checklist:
 
-- Review changed files after each major phase.
-- Confirm run/test command for the phase.
-- Confirm assumptions and blockers.
-- Ask whether the current state is ready to commit.
-- Commit only after confirmation.
-- Push only after explicit confirmation.
-
-Expected output:
-
-- Step-by-step local commits with clear commit messages.
-- No unapproved GitHub push.
+- [ ] Remove unused code and duplicated logic introduced during the improvement pass.
+- [ ] Keep naming aligned with `CONTEXT.md` terms such as Target Category, Product Record, Agentic Workflow, and Production-Minded Prototype.
+- [ ] Update README architecture overview.
+- [ ] Update agent responsibilities.
+- [ ] Update setup and execution instructions.
+- [ ] Update sample output schema.
+- [ ] Update current limitations.
+- [ ] Update failure handling.
+- [ ] Update data quality monitoring.
+- [ ] Add Algolia vs HTTP fallback trade-off section.
+- [ ] Add LLM fallback design section.
+- [ ] Add SQLite storage explanation.
+- [ ] Add prototype-to-production roadmap.
+- [ ] Add final production roadmap review and further notes.
+- [ ] Run final verification commands.
+- [ ] Report final changed files, commands, verification results, risks, and remaining issues.

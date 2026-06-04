@@ -53,11 +53,28 @@ For a small repeatable sample run:
 .\.venv\Scripts\python.exe -m src.main --live --limit 3 --request-delay 0.2
 ```
 
+To crawl custom categories instead of the two defaults:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.main --live --category-url "Dental Exam Gloves|https://www.safcodental.com/catalog/gloves"
+```
+
+Multiple categories can also be read from a UTF-8 text file:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.main --live --category-file categories.txt
+```
+
+Each non-empty file line may be either a URL or `Category Name|https://...`. Lines starting with `#` are ignored.
+
 Runtime options:
 
 - `--live`: fetch category and product pages; without this flag the command is a no-network dry run.
 - `--limit`: maximum product detail pages to fetch per target category.
 - `--request-delay`: delay in seconds between successful HTTP requests.
+- `--fallback-max-pages`: maximum category pages to scan with HTTP fallback pagination when Algolia discovery is unavailable.
+- `--category-url`: custom category URL; repeat to crawl multiple categories. Optional format: `Category Name|https://...`.
+- `--category-file`: optional UTF-8 text file of category URLs, one per line.
 
 ## Sample Output
 
@@ -94,7 +111,7 @@ Nullable scalar fields are written as `null` when unavailable. Repeated fields a
 ## Limitations
 
 - Default runs are intentionally capped per category.
-- Category product URL discovery uses the public Algolia products index first because it matches the rendered category family-card order; static JSON-LD and anchor discovery remain as a fallback.
+- Category product URL discovery uses the public Algolia products index first because it matches the rendered category family-card order; paginated category HTML discovery with `?page=` remains as a fallback.
 - Prices, availability, and product attributes are extracted only when publicly visible in unauthenticated HTML or structured data.
 - Product variations and recommendation-driven alternative products may need extra parsing or a browser/API fallback if they are not present in static HTML.
 

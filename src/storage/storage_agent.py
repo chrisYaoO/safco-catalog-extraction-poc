@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import csv
 import json
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
+from typing import Callable
 
 from src.models import ProductRecord
 
@@ -13,19 +15,48 @@ class StorageAgent:
         output_dir.mkdir(parents=True, exist_ok=True)
         output_path = output_dir / "products.json"
         payload = [asdict(product) for product in products]
-        output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        self._atomic_write_text(output_path, json.dumps(payload, indent=2))
         return output_path
 
     def write_csv(self, products: list[ProductRecord], output_dir: Path) -> Path:
         output_dir.mkdir(parents=True, exist_ok=True)
         output_path = output_dir / "products.csv"
         fieldnames = list(ProductRecord.__dataclass_fields__.keys())
-        with output_path.open("w", encoding="utf-8-sig", newline="") as file:
-            writer = csv.DictWriter(file, fieldnames=fieldnames)
-            writer.writeheader()
-            for product in products:
-                writer.writerow(self._csv_row(product))
+        temp_path = self._temporary_path(output_path)
+        try:
+            with temp_path.open("w", encoding="utf-8-sig", newline="") as file:
+                writer = csv.DictWriter(file, fieldnames=fieldnames)
+                writer.writeheader()
+                for product in products:
+                    writer.writerow(self._csv_row(product))
+            temp_path.replace(output_path)
+        except Exception:
+            temp_path.unlink(missing_ok=True)
+            raise
         return output_path
+
+    def write_outputs(self, products: list[ProductRecord], output_dir: Path) -> tuple[Path, Path]:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        json_path = output_dir / "products.json"
+        csv_path = output_dir / "products.csv"
+        payload = [asdict(product) for product in products]
+        fieldnames = list(ProductRecord.__dataclass_fields__.keys())
+
+        def write_json(path: Path) -> None:
+            path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+        def write_csv(path: Path) -> None:
+            with path.open("w", encoding="utf-8-sig", newline="") as file:
+                writer = csv.DictWriter(file, fieldnames=fieldnames)
+                writer.writeheader()
+                for product in products:
+                    writer.writerow(self._csv_row(product))
+
+        self._atomic_write_many(((json_path, write_json), (csv_path, write_csv)))
+        return json_path, csv_path
+
+    def outputs_exist(self, output_dir: Path) -> bool:
+        return (output_dir / "products.json").exists() or (output_dir / "products.csv").exists()
 
     def _csv_row(self, product: ProductRecord) -> dict[str, str | int | None]:
         row = asdict(product)
@@ -34,12 +65,40 @@ class StorageAgent:
                 row[key] = " | ".join(str(item) for item in value)
         return row
 
+    def _atomic_write_text(self, output_path: Path, content: str) -> None:
+        self._atomic_write_many(((output_path, lambda path: path.write_text(content, encoding="utf-8")),))
+
+    def _atomic_write_many(self, writes: tuple[tuple[Path, Callable[[Path], object]], ...]) -> None:
+        temp_paths: list[tuple[Path, Path]] = []
+        try:
+            for output_path, writer in writes:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                temp_path = self._temporary_path(output_path)
+                writer(temp_path)
+                temp_paths.append((temp_path, output_path))
+            for temp_path, output_path in temp_paths:
+                temp_path.replace(output_path)
+        except Exception:
+            for temp_path, _ in temp_paths:
+                temp_path.unlink(missing_ok=True)
+            raise
+
+    def _temporary_path(self, output_path: Path) -> Path:
+        handle = tempfile.NamedTemporaryFile(
+            delete=False,
+            dir=output_path.parent,
+            prefix=f".{output_path.name}.",
+            suffix=".tmp",
+        )
+        handle.close()
+        return Path(handle.name)
+
     def write_checkpoint(self, products: list[ProductRecord], output_dir: Path) -> Path:
         checkpoint_dir = output_dir.parent / "checkpoints"
         checkpoint_dir.mkdir(parents=True, exist_ok=True)
         checkpoint_path = checkpoint_dir / "products-checkpoint.json"
         payload = [asdict(product) for product in products]
-        checkpoint_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        self._atomic_write_text(checkpoint_path, json.dumps(payload, indent=2))
         return checkpoint_path
 
     def load_checkpoint(self, output_dir: Path) -> list[ProductRecord]:

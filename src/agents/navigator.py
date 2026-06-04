@@ -2,27 +2,36 @@ from __future__ import annotations
 
 import json
 import re
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-import requests
 from bs4 import BeautifulSoup
 
 from src.config import TargetCategory
 from src.models import CategoryNavigationResult, FetchedPage, ProductLink
+from src.scraper.http_client import HttpClient
 from src.utils.structured_data import extract_json_ld, walk_json
 
 
 class NavigatorAgent:
+    def __init__(self, http_client: HttpClient | None = None) -> None:
+        self._http_client = http_client
+
     def discover_product_links(
         self,
         category: TargetCategory,
         page: FetchedPage,
         limit: int,
+        fallback_max_pages: int = 25,
     ) -> CategoryNavigationResult:
         ordered_urls = self._discover_algolia_product_urls(category=category, html=page.html)
         source = "algolia_category_products"
         if not ordered_urls:
-            ordered_urls = self._discover_static_product_urls(page.html)
-            source = "category_static_html"
+            ordered_urls = self._discover_http_fallback_product_urls(
+                category=category,
+                first_page=page,
+                max_pages=fallback_max_pages,
+            )
+            source = "category_http_fallback"
 
         links = tuple(
             ProductLink(url=url, position=index + 1, source=source)
@@ -44,6 +53,8 @@ class NavigatorAgent:
         index_name = config.get("indexName")
         if not all(isinstance(value, str) and value for value in (app_id, api_key, index_name)):
             return []
+        if not self._http_client:
+            return []
 
         products_index = f"{index_name}_products"
         headers = {
@@ -63,6 +74,7 @@ class NavigatorAgent:
 
         try:
             first_payload = self._fetch_algolia_page(
+                category_name=category.name,
                 app_id=app_id,
                 products_index=products_index,
                 headers=headers,
@@ -73,13 +85,14 @@ class NavigatorAgent:
             for page_number in range(1, nb_pages):
                 payloads.append(
                     self._fetch_algolia_page(
+                        category_name=category.name,
                         app_id=app_id,
                         products_index=products_index,
                         headers=headers,
                         query={**base_query, "page": page_number},
                     )
                 )
-        except (requests.RequestException, ValueError):
+        except Exception:
             return []
 
         urls: list[str] = []
@@ -96,20 +109,23 @@ class NavigatorAgent:
 
     def _fetch_algolia_page(
         self,
+        category_name: str,
         app_id: str,
         products_index: str,
         headers: dict[str, str],
         query: dict,
     ) -> dict:
-        response = requests.post(
+        return self._http_client.post_json(
             f"https://{app_id}-dsn.algolia.net/1/indexes/{products_index}/query",
             headers=headers,
-            json=query,
-            timeout=30,
+            payload=query,
+            log_fields={
+                "request_kind": "algolia_category_products",
+                "category": category_name,
+                "algolia_page": query.get("page"),
+                "algolia_index": products_index,
+            },
         )
-        response.raise_for_status()
-        payload = response.json()
-        return payload if isinstance(payload, dict) else {}
 
     def _extract_algolia_config(self, html: str) -> dict | None:
         match = re.search(r"window\.algoliaConfig\s*=\s*(\{.*?\});", html, re.S)
@@ -120,6 +136,57 @@ class NavigatorAgent:
         except json.JSONDecodeError:
             return None
         return config if isinstance(config, dict) else None
+
+    def _discover_http_fallback_product_urls(
+        self,
+        category: TargetCategory,
+        first_page: FetchedPage,
+        max_pages: int,
+    ) -> list[str]:
+        urls: list[str] = []
+        seen_urls: set[str] = set()
+        seen_signatures: set[tuple[str, ...]] = set()
+
+        first_page_urls = self._discover_static_product_urls(first_page.html)
+        self._append_new_urls(urls, seen_urls, first_page_urls)
+        seen_signatures.add(tuple(first_page_urls))
+
+        if not self._http_client or max_pages <= 1:
+            return urls
+
+        for page_number in range(2, max_pages + 1):
+            page_url = self._with_page_query(category.url, page_number)
+            try:
+                fallback_page = self._http_client.fetch(page_url)
+            except Exception:
+                break
+
+            page_urls = self._discover_static_product_urls(fallback_page.html)
+            signature = tuple(page_urls)
+            if not page_urls or signature in seen_signatures:
+                break
+            seen_signatures.add(signature)
+            added_count = self._append_new_urls(urls, seen_urls, page_urls)
+            if added_count == 0:
+                break
+
+        return urls
+
+    def _append_new_urls(self, urls: list[str], seen: set[str], candidates: list[str]) -> int:
+        added_count = 0
+        for url in candidates:
+            if url in seen:
+                continue
+            seen.add(url)
+            urls.append(url)
+            added_count += 1
+        return added_count
+
+    def _with_page_query(self, url: str, page_number: int) -> str:
+        parts = urlsplit(url)
+        query = dict(parse_qsl(parts.query, keep_blank_values=True))
+        query["page"] = str(page_number)
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
 
     def _discover_static_product_urls(self, html: str) -> list[str]:
         urls: list[str] = []
