@@ -23,7 +23,9 @@ This checklist is the execution guide for the Safco Catalog Extraction POC impro
 - Static category fallback pages through `?page=` when Algolia discovery is unavailable.
 - Output writing uses temporary files and atomic replacement for `products.json`, `products.csv`, and checkpoint files.
 - Product schema includes `scraped_at`, `crawl_run_id`, `source_category_url`, `extraction_method`, and best-effort `variants`.
-- SQLite output is implemented. URL-level checkpoint status, validator/report command, tests, and gated LLM fallback are not yet implemented.
+- SQLite output, URL-level checkpoint status, validator/report command, and focused tests are implemented.
+- Gated LLM fallback is intentionally not implemented for the POC; document the design and keep deterministic extraction as the default.
+- Current sample output must still be regenerated before final submission so it includes the Phase 3 metadata fields, URL status report evidence, and `catalog.sqlite`.
 
 ## Phase 0: Inspect and Plan
 
@@ -129,26 +131,25 @@ Notes:
 - JSON and CSV remain the primary reviewer-friendly outputs.
 - SQLite uses SQLite transactions and upserts rather than whole-file atomic replacement. That is sufficient for this POC, but production hardening should revisit durability settings such as backups, WAL mode, and storage-level recovery.
 
-## Phase 5: Add Gated LLM Fallback
+## Phase 5: Document Gated LLM Fallback
 
-Status: Skipped by request
+Status: Documentation only
 
-Goal: Use LLMs only as controlled recovery for irregular pages or deterministic extraction failures.
+Goal: Explain why LLM fallback is not required for the current POC, and define how it would be added safely if deterministic extraction starts failing.
 
 Checklist:
 
-- [ ] Add configuration for enabling LLM fallback; keep it disabled by default if no credentials are present.
-- [ ] Define deterministic failure conditions that can trigger fallback, such as missing required fields, irregular page classification, or selector drift.
-- [ ] Validate LLM output against the same schema before storage.
-- [ ] Preserve reliable deterministic fields and only fill gaps with LLM output unless explicitly safer.
-- [ ] Log fallback attempted, fallback succeeded, fallback failed, and fallback skipped.
-- [ ] Track fallback usage in `extraction_method` or a related field.
-- [ ] Keep provider integration small and replaceable.
-- [ ] Document cost, latency, reliability, and monitoring trade-offs.
+- [x] Confirm the assignment treats LLM use as selective, not mandatory.
+- [x] Keep real LLM integration out of the POC because target fields are available through deterministic public HTML and JSON-LD.
+- [x] Document future fallback trigger conditions: missing required fields, irregular page classification, selector drift, or unknown layout.
+- [x] Document that fallback must be disabled by default, credential-gated, and provider-replaceable.
+- [x] Document that fallback output must pass the same schema validation before storage.
+- [x] Document that reliable deterministic fields should be preserved and LLM output should fill gaps only.
+- [x] Document fallback logging and reporting expectations: skipped, attempted, succeeded, failed, latency, cost, and `extraction_method`.
 
 Notes:
 
-- Skipped by user request on June 3, 2026. Continue with Phase 6 first.
+- The current README now carries the LLM fallback design. No LLM code or credentials are needed for the final POC unless a later live verification shows deterministic extraction cannot recover required fields.
 
 ## Phase 6: Improve Checkpointing, Deduplication, and Resumability
 
@@ -201,22 +202,36 @@ Notes:
 
 ## Phase 8: Focused Tests and Clean Environment Verification
 
+Status: Complete
+
 Goal: Add just enough tests and setup verification to support the production-minded claims.
 
 Checklist:
 
-- [ ] Add minimal pytest dependency only if tests are added.
-- [ ] Test validator and deduplicator behavior.
-- [ ] Test JSON, CSV, and SQLite storage behavior.
-- [ ] Test checkpoint load/save behavior.
-- [ ] Test HTTP fallback pagination with fake pages or fixtures.
-- [ ] Verify setup commands from README.
-- [ ] Verify the project can regenerate sample output.
-- [ ] Keep tests focused on contracts rather than brittle live website content.
+- [x] Add minimal pytest dependency only if tests are added.
+- [x] Test validator and deduplicator behavior.
+- [x] Test JSON, CSV, and SQLite storage behavior.
+- [x] Test checkpoint load/save behavior.
+- [x] Test HTTP fallback pagination with fake pages or fixtures.
+- [x] Verify setup commands from README.
+- [x] Verify the project can regenerate sample output.
+- [x] Keep tests focused on contracts rather than brittle live website content.
+
+Notes:
+
+- Added focused pytest coverage for validator/deduplication, storage outputs, checkpoint/status persistence, HTTP fallback pagination, runner URL statuses, and crawl reporting.
+- Existing committed sample output predates Phase 3 metadata, so `--validate` reports `extraction_method: unknown` for that old sample until final sample regeneration.
+- Windows local tests pass; macOS verification is optional. The README should keep cross-platform setup commands so reviewers can run the project outside Windows.
 
 ## Phase 9: Final Cleanup and Documentation
 
 Goal: Make the final submission easy to run, review, and evaluate.
+
+Known blockers before final submission:
+
+- Regenerate the sample outputs with the current schema; the current `products.json`/`products.csv` sample predates Phase 3 metadata and causes `--validate` to report `extraction_method: unknown`.
+- Produce and verify `data/output/catalog.sqlite`; the code path exists, but the current output directory does not yet contain the SQLite artifact claimed by README.
+- Generate `data/checkpoints/url-status.json` and a fresh `crawl_report.json` from the regenerated run so the report reflects current metadata and URL status evidence.
 
 Checklist:
 
@@ -232,7 +247,20 @@ Checklist:
 - [ ] Add Algolia vs HTTP fallback trade-off section.
 - [ ] Add LLM fallback design section.
 - [ ] Add SQLite storage explanation.
+- [ ] Document stable latest output filenames and optional run-scoped/timestamped historical snapshots.
 - [ ] Add prototype-to-production roadmap.
+- [ ] Put full `/catalog/` category discovery in the production roadmap, not in the final POC implementation.
+- [ ] Ensure README explains that macOS testing is optional but the setup commands are cross-platform.
+- [ ] Add only targeted comments for non-obvious decisions, such as Algolia filters, fallback pagination stop conditions, and SQLite JSON storage.
 - [ ] Add final production roadmap review and further notes.
+- [ ] Regenerate the formal sample output for both default target categories with a practical scrape limit.
+- [ ] Confirm regenerated output includes `products.json`, `products.csv`, `catalog.sqlite`, optional `by-category/*.csv`, `data/checkpoints/url-status.json`, and `crawl_report.json`.
+- [ ] Run `--validate` after formal sample regeneration and confirm `crawl_report.json` reflects regenerated metadata rather than `extraction_method: unknown`.
 - [ ] Run final verification commands.
 - [ ] Report final changed files, commands, verification results, risks, and remaining issues.
+
+Notes:
+
+- Full-site category discovery is a production extension, not a Phase 9 implementation requirement. The final submission should show how it would be done through a category registry and scheduled per-category jobs.
+- Do not rename the canonical `products.csv` with a timestamp. Keep stable latest-file paths and document optional historical copies under a run-scoped output directory.
+- Before final submission, fix the current artifact mismatch: README claims SQLite output and new schema metadata, but the existing sample output directory currently lacks `catalog.sqlite` and contains old sample records.

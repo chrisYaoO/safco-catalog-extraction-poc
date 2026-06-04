@@ -28,12 +28,21 @@ Supporting notes are in `docs/site-exploration.md`, and the phase-by-phase imple
 
 ## Setup
 
+Windows example:
+
 ```powershell
 & "C:\Users\Chris Yao\AppData\Local\Programs\Python\Python311\python.exe" -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-If `python` already points to a working Python 3.11+ interpreter on another machine, `python -m venv .venv` is also fine.
+Cross-platform equivalent:
+
+```bash
+python -m venv .venv
+python -m pip install -r requirements.txt
+```
+
+If `python` already points to a working Python 3.11+ interpreter on another machine, the cross-platform commands are sufficient.
 
 ## Run
 
@@ -71,6 +80,12 @@ To validate the current output files and generate a crawl report:
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.main --validate
+```
+
+To run the focused local test suite:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
 ```
 
 Runtime options:
@@ -122,6 +137,8 @@ The included sample was generated with two required target categories and a smal
 
 Nullable scalar fields are written as `null` when unavailable. Repeated fields are written as arrays and may be empty. CSV output is also written to `data/output/products.csv`; repeated fields are flattened with ` | ` and the file is encoded as UTF-8 with BOM for spreadsheet compatibility.
 
+`products.json` and `products.csv` intentionally keep stable file names so reviewers and downstream jobs have predictable paths. If historical snapshots are needed, production can additionally write timestamped or run-scoped copies such as `data/output/runs/<crawl_run_id>/products.csv` while keeping the stable latest files as the primary export contract.
+
 ## SQLite Output
 
 Each successful full run also writes `data/output/catalog.sqlite`. The database contains a simple `products` table aligned with the normalized product schema. Repeated fields such as category hierarchy, specifications, images, alternatives, and variants are stored as JSON text to keep the prototype lightweight.
@@ -129,6 +146,42 @@ Each successful full run also writes `data/output/catalog.sqlite`. The database 
 Rows are upserted by stable `product_id`, with `product_url` also constrained unique. SQLite is included to demonstrate queryable, idempotent storage; CSV and JSON remain the primary reviewer-friendly outputs.
 
 SQLite writes rely on SQLite transactions and upserts rather than whole-file atomic replacement. That is enough for the POC; production hardening should revisit backups, WAL mode, and storage-level recovery.
+
+## Discovery Trade-Offs
+
+Category listing discovery uses Safco's public Algolia product index as the primary path and static category HTML as the fallback path.
+
+Algolia advantages:
+
+- Returns the grouped product-family cards that match the rendered category experience.
+- Provides clearer pagination and product counts for categories with many products.
+- Avoids parsing large Magento/Alpine template-heavy category HTML for every listing page.
+
+Algolia trade-offs:
+
+- Depends on page-exposed search configuration and index shape that Safco may change.
+- Requires clear logging so a drift or failed search request is visible rather than silently reducing coverage.
+- Should be treated as a public-site-derived integration, not as a private or authenticated API contract.
+
+Static HTTP fallback advantages:
+
+- Simple, auditable, and easy to explain from the returned HTML.
+- Useful when Algolia configuration, credentials, index names, or filters drift.
+- Keeps the scraper functional for at least partial recovery without browser automation.
+
+Static HTTP fallback trade-offs:
+
+- The category HTML is large and includes template fragments that can look like products.
+- Static JSON-LD and anchors can return fewer products than the rendered category grid.
+- Ordering may not match the storefront's visible family-card order.
+
+For the POC, broad runtime benchmarking is not required. A production version should log discovery elapsed time, discovery method, discovered URL count, and fallback usage per category so speed and coverage changes can be monitored over time.
+
+## LLM Fallback Design
+
+LLM fallback is intentionally not implemented in this prototype because the required fields are available through deterministic public HTML and JSON-LD for the target categories. The assignment allows selective LLM use where it adds practical value; here, deterministic extraction is cheaper, faster, easier to validate, and easier for reviewers to run without credentials.
+
+A production LLM fallback should be gated and disabled by default. It would trigger only when deterministic extraction fails or detects schema drift, such as missing required fields, unknown page classification, irregular layout, or a selector repair candidate. Any LLM output must pass the same product schema validation and should fill only missing fields rather than overwriting reliable deterministic values. Logs and reports should track fallback skipped, attempted, succeeded, failed, latency, cost, and resulting `extraction_method`.
 
 ## Crawl Report
 
@@ -172,6 +225,7 @@ To scale beyond the prototype:
 - Remove or raise `default_scrape_limit_per_category` only after validating rate limits and operational monitoring.
 - Persist checkpoints and outputs in durable object storage or a database instead of local files.
 - Move Algolia/category discovery and product detail extraction into scheduled jobs with queue-based retry.
+- Add a category discovery job that crawls `/catalog/` navigation, builds a category registry, and schedules each category independently with last-crawled timestamps, status, product-count deltas, and failure reasons.
 - Add per-domain request budgets, robots-policy review, alerting on failure rates, and schema drift checks.
 - Keep browser automation as a targeted fallback for fields that are unavailable in static HTML/API responses.
 
@@ -181,7 +235,7 @@ For production, package the scraper as a scheduled worker or containerized batch
 
 ## Data Quality Monitoring
 
-Each run prints valid and duplicate counts. The validator tracks missing required fields (`name`, `product_url`) and duplicate removals by SKU or product URL. Production monitoring should track these counts over time by target category and alert on sudden changes in product count, missing required fields, price availability, or category hierarchy extraction.
+Each run prints valid and duplicate counts. The validator tracks missing required fields (`name`, `product_url`) and duplicate removals by SKU or product URL. Production monitoring should track these counts over time by target category and alert on sudden changes in product count, missing required fields, price availability, category hierarchy extraction, discovery method, discovery elapsed time, and fallback usage.
 
 ## Ethical Scraping
 

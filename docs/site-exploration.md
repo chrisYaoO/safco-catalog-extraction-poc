@@ -73,6 +73,18 @@ Fallback path:
 - If later extraction cannot recover a required field from static HTML, add a narrow browser-rendered fallback for affected pages only.
 - Do not introduce browser automation as the default until static extraction is proven insufficient.
 
+LLM fallback:
+
+- Do not add live LLM fallback for the current POC because the required target-category fields are available through deterministic static HTML and JSON-LD.
+- If production pages drift, add LLM fallback only as a gated recovery path for missing required fields, unknown page classification, irregular layouts, or selector repair suggestions.
+- Validate any LLM-filled fields through the same schema and keep deterministic values as the source of truth where available.
+
+Category scale-out:
+
+- Do not implement full `/catalog/` discovery before final POC submission.
+- For production, add a separate category discovery job that extracts category names and URLs from Safco catalog navigation, stores them in a category registry, and schedules each category independently with status, last-crawled timestamp, product-count delta, and failure reason.
+- Keep the current `--category-file` path as the lightweight bridge from two default target categories to many production categories.
+
 ## Page Classification Markers
 
 Planned page classifiers:
@@ -94,6 +106,8 @@ Planned page classifiers:
 - Prices and availability are treated as publicly visible only if returned in unauthenticated static HTML.
 - Product variations may require additional parsing from grouped-product scripts or a later browser/API fallback.
 - The first `Product` found in JSON-LD does not necessarily match the visually/current first product shown on the category page. The rendered category grid is driven by Algolia rather than direct static anchors: `safco_prod_default_products` with `categories.level1:Dental Supplies /// <category name>` and `type_id:grouped` returns the family-card order. For Sutures & surgical products this returns 56 hits, with Surgifoam, Regenafill Bone Graft Plug, and Ossify Cortical Bone Sheet as the first three visible products. Dental Exam Gloves returns 101 grouped hits, so Algolia discovery must paginate.
+- Algolia discovery is the best current fast path because it matches rendered category families and exposes clear pagination. Static HTTP fallback is more auditable and independent of the search index, but it finds fewer products and may not preserve storefront order.
+- Runtime benchmarking is not required for the POC. Production monitoring should capture discovery elapsed time, discovery method, discovered URL count, and fallback usage per category.
 - Unit or pack size is best-effort text parsed from visible descriptions and specification bullets. Some surgical products expose use cases rather than package quantities at the family level, so this field can be null.
 - Alternative products are empty when recommendation containers are rendered client-side without static product links.
 - The prototype should keep the default per-category scrape limit enabled.
@@ -104,3 +118,5 @@ Later targets:
 
 - Keep static HTML JSON-LD and anchor discovery as a fallback, then run an explicit fallback-only verification later. Current evidence shows it finds fewer category products than Algolia and does not match rendered display order.
 - Grouped product variants need deeper recovery. Some pages expose grouped item rows through client-side Alpine/Magento state rather than static HTML or JSON-LD, so current `variants` extraction is best-effort and may return an empty array. A later browser/API fallback should target those grouped item sources directly.
+- Add category-discovery coverage for the wider `/catalog/` hierarchy after the final POC, using a registry and queue rather than hardcoding every category.
+- Keep stable latest output filenames for reviewer use, and add run-scoped historical snapshots only as an optional production enhancement.
