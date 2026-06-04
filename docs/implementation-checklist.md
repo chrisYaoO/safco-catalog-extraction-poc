@@ -131,6 +131,8 @@ Notes:
 
 ## Phase 5: Add Gated LLM Fallback
 
+Status: Skipped by request
+
 Goal: Use LLMs only as controlled recovery for irregular pages or deterministic extraction failures.
 
 Checklist:
@@ -144,20 +146,33 @@ Checklist:
 - [ ] Keep provider integration small and replaceable.
 - [ ] Document cost, latency, reliability, and monitoring trade-offs.
 
+Notes:
+
+- Skipped by user request on June 3, 2026. Continue with Phase 6 first.
+
 ## Phase 6: Improve Checkpointing, Deduplication, and Resumability
+
+Status: Complete
 
 Goal: Make reruns resumable and idempotent at the URL level, not just at the product-record level.
 
 Checklist:
 
-- [ ] Add or update a URL status checkpoint file such as `data/checkpoints/url-status.json`.
-- [ ] Track URL status: pending, fetched, extracted, failed, skipped, and fallback_used.
-- [ ] Track failure reason and retry count where practical.
-- [ ] Load URL status at run start and avoid unnecessary refetching of completed records.
-- [ ] Keep deduplication by SKU or product URL, but verify it still works with the extended schema.
-- [ ] Ensure JSON, CSV, and SQLite outputs remain idempotent across reruns.
-- [ ] Ensure checkpoint writes are atomic.
-- [ ] Add focused checkpoint load/save verification.
+- [x] Add or update a URL status checkpoint file such as `data/checkpoints/url-status.json`.
+- [x] Track URL status: pending, fetched, extracted, failed, skipped, and fallback_used.
+- [x] Track failure reason and retry count where practical.
+- [x] Load URL status at run start and avoid unnecessary refetching of completed records.
+- [x] Keep deduplication by SKU or product URL, but verify it still works with the extended schema.
+- [x] Ensure JSON, CSV, and SQLite outputs remain idempotent across reruns.
+- [x] Ensure checkpoint writes are atomic.
+- [x] Add focused checkpoint load/save verification.
+
+Notes:
+
+- `url-status.json` is stored under `data/checkpoints/` and written atomically.
+- URL status uses a main `status` field plus `fallback_used` to preserve fallback discovery even when the final status becomes `extracted`.
+- Product record checkpoint reuse remains the mechanism that avoids unnecessary refetching of already extracted URLs.
+- URL status is currently product URL scoped. Category page fetch or classification failures are still captured in structured logs, not in `url-status.json`.
 
 ## Phase 7: Add Validation Command and Crawl Report
 

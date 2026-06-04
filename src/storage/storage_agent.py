@@ -212,6 +212,33 @@ class StorageAgent:
         self._atomic_write_text(checkpoint_path, json.dumps(payload, indent=2))
         return checkpoint_path
 
+    def write_url_status(self, statuses: dict[str, dict], output_dir: Path) -> Path:
+        checkpoint_dir = output_dir.parent / "checkpoints"
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        status_path = checkpoint_dir / "url-status.json"
+        payload = [statuses[url] for url in sorted(statuses)]
+        self._atomic_write_text(status_path, json.dumps(payload, indent=2, sort_keys=True))
+        return status_path
+
+    def load_url_status(self, output_dir: Path) -> dict[str, dict]:
+        status_path = output_dir.parent / "checkpoints" / "url-status.json"
+        if not status_path.exists():
+            return {}
+        try:
+            payload = json.loads(status_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return {}
+        if not isinstance(payload, list):
+            return {}
+        statuses: dict[str, dict] = {}
+        for item in payload:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("url")
+            if isinstance(url, str) and url:
+                statuses[url] = item
+        return statuses
+
     def load_checkpoint(self, output_dir: Path) -> list[ProductRecord]:
         checkpoint_path = output_dir.parent / "checkpoints" / "products-checkpoint.json"
         if not checkpoint_path.exists():

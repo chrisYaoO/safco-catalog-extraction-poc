@@ -136,13 +136,19 @@ HTTP requests retry up to `max_retries` with exponential backoff based on `reque
 
 Runs write structured JSONL events to `logs/scrape-events.jsonl`, including category start, product URL discovery, fetch failures, checkpoint reuse, extraction success, and output completion.
 
-Checkpoint data is written to `data/checkpoints/products-checkpoint.json` after each successful product extraction. A later run reuses checkpointed product records for matching discovered product URLs, while still respecting the current category list and scrape limit.
+Checkpoint data is written to `data/checkpoints/products-checkpoint.json` after each successful product extraction. URL-level crawl status is written to `data/checkpoints/url-status.json`, including status, source category, discovery source, retry count, failure reason, and update timestamp.
+
+A later run reuses checkpointed product records for matching discovered product URLs, while still respecting the current category list and scrape limit. URL status tracking makes failed, skipped, fetched, and extracted URLs visible for review and later resumability work.
+
+URL status is product URL scoped. Category page failures remain available in `logs/scrape-events.jsonl` rather than `url-status.json`.
 
 ## Idempotency
 
 Products are deduplicated by SKU when available, otherwise by product URL. Stable `product_id` values are derived from normalized product URLs, so rerunning the same category produces stable identifiers. Checkpoint reuse avoids refetching completed product details without changing the final validation and deduplication step.
 
 SQLite output uses the same stable `product_id` for upserts, so repeated successful runs update existing product rows instead of appending duplicates.
+
+URL status checkpoints are keyed by product URL and rewritten atomically. Reruns update each URL status instead of appending duplicate checkpoint entries.
 
 ## Configuration and Secrets
 
